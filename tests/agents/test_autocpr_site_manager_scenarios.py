@@ -54,6 +54,9 @@ from app.agents.autocpr_site_manager import scenarios
         ("是否继续上课", "escalation_guidance"),
         # --- site-intelligence references ---
         ("开点流程是什么", "site_opening_reference"),
+        ("open center SOP", "site_opening_reference"),
+        ("open cetner", "site_opening_reference"),
+        ("how to open a training center", "site_opening_reference"),
         ("这个 ZIP 是否适合开点", "zip_site_evaluation"),
         ("Should we run AHA BLS or Red Cross CPR?", "course_type_recommendation"),
         ("what does healthcare density mean?", "dashboard_metric_explanation"),

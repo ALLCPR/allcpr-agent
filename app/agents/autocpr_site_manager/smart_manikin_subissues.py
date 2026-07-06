@@ -47,6 +47,9 @@ _PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "pad connected but no data",
             "connected but training receives no data",
             "connected but no data",
+            "shows no data",
+            "no data showing",
+            "training shows no",
             "显示 connected 但是没有数据",
             "connected 但是没有数据",
             "训练没数据",
@@ -111,6 +114,13 @@ _PATTERNS: tuple[tuple[str, tuple[str, ...]], ...] = (
             "开不了机",
             "关机了",
             "自动关机",
+            # frozen / unresponsive screen wording (same charge + power-cycle flow)
+            "screen frozen",
+            "frozen screen",
+            "screen is frozen",
+            "little screen",
+            "屏幕卡住",
+            "死机",
         ),
     ),
     (

@@ -207,7 +207,8 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
         "completion photo", "completion screen", "won't connect", "wont connect",
         "无法连接", "掉线", "重启manikin", "training device", "练习设备", "教具",
         "all session done", "support@allcpr", "training receives no data",
-        "support email", "connected but no data", "connected 但没数据", "训练没数据",
+        "support email", "connected but no data", "shows no data",
+        "no data showing", "training shows no", "connected 但没数据", "训练没数据",
         "完成照片", "ipad打不开", "pad打不开", "ipad won't turn on",
         "ipad wont turn on", "ipad won't open", "ipad wont open",
         "pad not opening", "tablet won't turn on", "tablet wont turn on",
@@ -337,6 +338,15 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
         "开点", "选址", "new site", "site opening", "site selection", "开新点",
         "新点", "开店", "新地点", "选点", "拓店", "开发场地", "开点流程",
         "怎么开点", "选址评分",
+        "open center", "open a center", "open the center", "opening center",
+        "center opening", "open cetner", "open a cetner", "opening cetner",
+        "open location", "open a location", "open new location",
+        "open a new location", "new location opening", "location opening",
+        "open location center", "open training center", "open a training center",
+        "open cpr center", "open cpr training center", "how to open a center",
+        "how to open center", "how to open a training center",
+        "center sop", "center opening sop", "location opening sop",
+        "开中心", "开培训中心", "开新中心", "开新地点", "开场地",
     )),
     ("dashboard_metric_explanation", (
         "dashboard", "看板", "仪表盘", "means", "what does", "什么意思", "怎么看",
@@ -422,6 +432,11 @@ def classify(question: str, context: Optional[Dict[str, Any]] = None) -> str:
     text = (question or "").lower()
     if any(term in text for term in ("wifi password", "wi-fi password", "wifi passcode", "wi-fi passcode")):
         return "venue_access_issue"
+    # A browser/permission camera problem is the Smart Manikin device flow, and
+    # must win before the venue-access rule ("lock" would substring-match
+    # "blocking") and the incident-report camera-monitoring rule.
+    if "camera" in text and ("browser" in text or "permission" in text or "浏览器" in text):
+        return "smart_manikin_troubleshooting"
     matched = ""
     for scenario, keywords in _RULES:
         for kw in keywords:

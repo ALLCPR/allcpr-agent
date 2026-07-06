@@ -117,6 +117,12 @@ FUZZY_CASES = [
     ("where does the ipad go", "smart_manikin_site_inspection"),
     ("器材怎么摆", "smart_manikin_site_inspection"),
     ("iPad放哪里", "smart_manikin_site_inspection"),
+    # O2) center/location opening synonyms
+    ("open center SOP", "site_opening_reference"),
+    ("open cetner", "site_opening_reference"),
+    ("how to open a training center", "site_opening_reference"),
+    ("open location center", "site_opening_reference"),
+    ("开培训中心", "site_opening_reference"),
     # P) incident / escalation
     ("what should I report", "incident_report"),
     ("怎么上报", "escalation_guidance"),

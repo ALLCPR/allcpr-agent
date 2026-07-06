@@ -10,7 +10,8 @@ in :mod:`scenarios` only routes exact vocabulary, so paraphrases fall through to
 How it stays SOP-backed (never invents content)
 -----------------------------------------------
 It does NOT write new steps. It maps a messy question to the closest existing
-SOP *route* (a scenario or a Smart Manikin sub-issue) and then re-uses the
+SOP *route* (a scenario, a Smart Manikin sub-issue, or a general scenario
+sub-issue such as passcode/wrong-course/certificate) and then re-uses the
 deterministic :func:`agent.answer_question` engine — via a canonical anchor
 phrase that is guaranteed (and unit-tested) to route to that scenario/sub-issue —
 to produce the real source-backed answer. Because the answer comes straight back
@@ -37,6 +38,7 @@ from __future__ import annotations
 import re
 from typing import Any, Dict, List, Optional, Tuple
 
+from . import scenario_subissues as _gsub
 from . import scenarios as _scenarios
 from . import smart_manikin_subissues as _sub
 from .retriever import tokenize
@@ -60,6 +62,37 @@ _SUBISSUE_ANCHORS: Dict[str, str] = {
     _sub.COMPLETION_PHOTO: "completion photo",
     _sub.WRONG_ROOM_FLOOR: "manikin room/floor issue",
 }
+
+# General (non-Smart-Manikin) scenario sub-issues, wired the same way:
+# (subissue, scenario, canonical anchor, trigger vocabulary). The anchor must
+# both classify to the scenario AND resolve to the sub-issue via
+# ``scenario_subissues.detect_subissue`` so the focused SOP block is re-derived,
+# not the generic scenario bucket. Term tuples are reused from the detector so
+# the retrieval vocabulary can never drift from what actually routes.
+# ``fix_failed`` appears twice on purpose — it exists for both outage scenarios.
+_GENERAL_SUBISSUE_ANCHORS: Tuple[Tuple[str, str, str, Tuple[str, ...]], ...] = (
+    (_gsub.PASSCODE_NEEDED, "venue_access_issue",
+     "what is the door code", _gsub._PASSCODE_TERMS),
+    (_gsub.CODE_FAILED, "venue_access_issue",
+     "the door code did not work", _gsub._CODE_FAILED_TERMS),
+    (_gsub.WRONG_ROOM_FLOOR, "venue_access_issue",
+     "wrong floor", _gsub._WRONG_ROOM_TERMS),
+    (_gsub.WRONG_COURSE, "student_checkin_issue",
+     "student chose wrong course", _gsub._WRONG_COURSE_TERMS),
+    (_gsub.NOT_ON_ROSTER, "student_checkin_issue",
+     "student not on the roster", _gsub._NOT_ON_ROSTER_TERMS),
+    (_gsub.CERTIFICATE_ISSUE, "completion_or_certificate_issue",
+     "certificate not received", _gsub._CERTIFICATE_TERMS),
+    # fix_failed keeps narrow, scenario-specific vocabulary on purpose: the
+    # detector's generic markers ("didn't work", "tried but") would let these
+    # routes steal unrelated still-broken queries during lexical retrieval.
+    (_gsub.FIX_FAILED, "electricity_outage", "still no power",
+     ("still no power", "still no electricity", "power still out",
+      "power not back", "还是没电", "电还是没")),
+    (_gsub.FIX_FAILED, "internet_outage", "still no internet",
+     ("still no internet", "still no wifi", "still no wi-fi",
+      "still no network", "internet not back", "还是没网", "网还是")),
+)
 
 # Extra plain-language vocabulary the source term lists do not spell out, so a
 # lexical match can still fire on common paraphrases. These are HINT terms only —
@@ -94,7 +127,115 @@ _EXTRA_ROUTE_TERMS: Dict[str, Tuple[str, ...]] = {
         "camera", "camera off", "camera not working", "camera broken",
         "webcam", "摄像头", "摄像头坏", "摄像头不工作",
     ),
+    # --- chapter-coverage vocabulary: every SOP chapter below gets paraphrase
+    # terms so a reworded question still lands on its route lexically, without
+    # needing the AI intent pass. HINT terms only — they pick an existing route.
+    "electricity_outage": (
+        "lights went out", "lights are out", "lights are off", "lights off",
+        "no lights", "room went dark", "went dark", "electricity gone",
+        "灯全灭了", "灯不亮", "灯灭了", "屋里黑了",
+    ),
+    "internet_outage": (
+        "no connection", "connection down", "connection dropped", "went offline",
+        "internet offline", "wifi offline", "no signal", "web down",
+        "network gone", "没信号", "断线", "上不去网",
+    ),
+    "venue_access_issue": (
+        "stuck outside", "waiting outside", "standing outside", "locked outside",
+        "can't get inside", "cant get inside", "nobody can get in",
+        "被锁在外面", "锁在外面", "进不了门", "门口进不去",
+    ),
+    "instructor_no_show": (
+        "teacher missing", "teacher is missing", "instructor missing",
+        "no one is teaching", "nobody is teaching", "no one to teach",
+        "teacher never came", "instructor never came", "trainer didn't come",
+        "trainer did not come", "trainer not here", "trainer is late",
+        "where is the teacher", "where's the teacher",
+        "老师人呢", "老师失联", "找不到老师", "教练人呢", "老师怎么还没来",
+    ),
+    "student_checkin_issue": (
+        "can't sign in", "cant sign in", "sign in not working",
+        "sign-in not working", "student list", "list of students",
+        "check them in", "checking students in",
+        "签到有问题", "学生列表", "无法签到", "打不了卡",
+    ),
+    "completion_or_certificate_issue": (
+        "diploma", "cert didn't arrive", "cert did not arrive",
+        "certificate hasn't arrived", "waiting for the certificate",
+        "waiting for certificate", "completion card", "card not issued",
+        "证书还没到", "还没收到证", "结业证", "合格证",
+    ),
+    "safety_or_emergency": (
+        "someone collapsed", "person collapsed", "collapsed", "accident",
+        "ambulance", "call an ambulance", "smells like gas", "gas smell",
+        "smoke smell", "smell smoke", "有人晕倒", "出事故", "叫救护车",
+        "救护车", "闻到煤气", "闻到烟味",
+    ),
+    "incident_report": (
+        "document what happened", "write up what happened", "write-up",
+        "file a report", "how do i report", "how to report", "paper trail",
+        "记录发生了什么", "怎么写事件", "留档", "备案",
+    ),
+    "escalation_guidance": (
+        "who do i call", "who should i call", "who do i contact",
+        "who should i contact", "who to call", "which person to contact",
+        "报给谁", "该找谁", "问谁", "汇报给谁", "找哪个负责人",
+    ),
+    "business_trip_process": (
+        "gas money", "hotel", "hotel booking", "book a hotel", "flight",
+        "airfare", "travel costs", "travel cost", "per diem", "reimburse",
+        "reimbursement", "expense report", "出差住宿", "油费", "机票",
+        "住宿报销", "报销单",
+    ),
+    "site_opening_reference": (
+        "new branch", "open a branch", "another location", "second location",
+        "expand to a new", "开分店", "开分点", "扩张新点",
+    ),
+    "smart_manikin_new_site_assessment": (
+        "evaluate a new location", "scout a location", "scout a new site",
+        "check out a new site", "assess a location", "location assessment",
+        "考察新场地", "评估新地点",
+    ),
+    "student_site_check": (
+        "students check", "student check", "quick check before class",
+        "quick pre-class check", "学生检查", "课前快速检查",
+    ),
+    "dashboard_metric_explanation": (
+        "what does this number mean", "what do these numbers mean",
+        "score meaning", "报表", "数据看板", "分数什么意思",
+    ),
+    "site_operations_general": (
+        "daily tasks", "day to day", "day-to-day", "routine tasks",
+        "my responsibilities", "what do i do", "日常工作", "日常职责",
+    ),
+    "sop_training": (
+        "how does this work", "new here", "i'm new", "im new", "just started",
+        "first day", "training manual", "handbook", "guide me",
+        "新员工", "第一天上班", "入职",
+    ),
+    "course_type_recommendation": (
+        "which class should", "what class should", "recommend a course",
+        "which certification", "开什么课", "推荐什么课",
+    ),
 }
+
+
+# Function words carry no routing signal; counting them in token overlap lets a
+# route whose terms happen to contain "how do i" outscore the truly relevant
+# route. Filtered from BOTH the route term tokens and the query tokens.
+_STOPWORDS = frozenset((
+    "a", "an", "the", "i", "im", "is", "are", "was", "be", "been", "it", "its",
+    "do", "does", "did", "how", "what", "whats", "when", "where", "which", "who",
+    "why", "to", "of", "in", "on", "at", "for", "and", "or", "my", "we", "our",
+    "you", "your", "me", "us", "this", "that", "these", "there", "with", "about",
+    "should", "would", "could", "can", "cant", "will", "wont", "not", "no",
+    "s", "t", "dont", "didnt", "doesnt", "isnt", "have", "has", "had", "get",
+    "got", "if", "then", "than", "so", "up", "out", "into", "from", "by",
+))
+
+
+def _signal_tokens(text: str) -> set[str]:
+    return {t for t in tokenize(text) if t not in _STOPWORDS}
 
 
 class _Route:
@@ -114,7 +255,7 @@ class _Route:
         self.audience = audience
         toks: set[str] = set()
         for t in terms:
-            toks.update(tokenize(t))
+            toks.update(_signal_tokens(t))
         self._term_tokens = toks
 
 
@@ -139,6 +280,20 @@ def _build_routes() -> List[_Route]:
             anchor=anchor,
             terms=tuple(terms) + extra,
             audience="both",
+        ))
+
+    # General scenario sub-issue routes (access/check-in/completion/outage) —
+    # still more specific than their parent scenario, so they come next.
+    for subissue, scenario, anchor, terms in _GENERAL_SUBISSUE_ANCHORS:
+        audience = "staff" if scenario in _STAFF_ONLY_SCENARIOS else "both"
+        routes.append(_Route(
+            route_id=f"subissue:{scenario}:{subissue}",
+            kind="subissue",
+            scenario=scenario,
+            subissue=subissue,
+            anchor=anchor,
+            terms=tuple(terms),
+            audience=audience,
         ))
 
     # Scenario routes — anchor is a keyword that classifies to the scenario.
@@ -188,7 +343,7 @@ def _score(route: _Route, query: str, q_tokens: set[str]) -> float:
 def retrieve_route(query: str, *, audience: str = "both") -> Optional[Tuple[_Route, float]]:
     """Return the best-matching route and its score, or ``None`` if nothing
     meaningfully overlaps. Staff-only routes are hidden from student audience."""
-    q_tokens = set(tokenize(query or ""))
+    q_tokens = _signal_tokens(query or "")
     if not q_tokens:
         return None
     best: Optional[Tuple[_Route, float]] = None
@@ -209,11 +364,16 @@ def retrieve_route(query: str, *, audience: str = "both") -> Optional[Tuple[_Rou
 
 def sop_assist_recommended(answer: AgentAnswer) -> bool:
     """Whether the deterministic answer is weak enough that a knowledge-base
-    match would add value (messy wording the classifier could not route)."""
+    match would add value (messy wording the classifier could not route).
+
+    Reference chapters (site opening / dashboard / course type / onboarding)
+    carry their content in the guidance lead rather than in ``steps`` — an
+    answer with a lead is real SOP content, not a weak answer.
+    """
     return (
         answer.scenario == "unknown"
         or answer.confidence == "low"
-        or not answer.steps
+        or not (answer.steps or (answer.guidance_lead or "").strip())
     )
 
 
@@ -303,6 +463,16 @@ def _match_from_answer(
     needs_review: bool,
     note: str,
 ) -> Dict[str, Any]:
+    # Reference chapters keep their content in the guidance lead and
+    # next_actions instead of a step list — surface those rather than showing
+    # an empty match for a chapter that exists in the SOP.
+    summary = (answer.answer_summary or "").strip()
+    steps = list(answer.steps or [])
+    if not steps:
+        lead = (answer.guidance_lead or "").strip()
+        if lead:
+            summary = lead
+        steps = list(answer.next_actions or [])
     return {
         "found": True,
         "mode": "sop_backed",
@@ -310,8 +480,8 @@ def _match_from_answer(
         "confidence": confidence,
         "matched_issue": matched_issue,
         "title": answer.issue_type or answer.scenario,
-        "summary": (answer.answer_summary or "").strip(),
-        "steps": [str(s) for s in (answer.steps or [])][:7],
+        "summary": summary,
+        "steps": [str(s) for s in steps][:7],
         "evidence_requested": [str(s) for s in (answer.evidence_requested or [])][:6],
         "do_not": [str(s) for s in (answer.do_not_decide_without_approval or [])][:5],
         "escalate_to": [str(s) for s in (answer.contacts or [])][:4],
@@ -391,9 +561,23 @@ def compose_sop_match(
     via = ""
 
     # 2a) Prefer a validated AI intent hint when present (semantic paraphrases).
-    if subtype_hint and subtype_hint in _SUBISSUE_ANCHORS:
-        route = next((r for r in _routes() if r.subissue == subtype_hint), None)
-        via = "ai_hint"
+    #     Covers Smart Manikin sub-issues AND the general scenario sub-issues
+    #     (passcode/code-failed/wrong-course/roster/certificate/fix-failed) so a
+    #     validated subtype hint is never silently dropped. When one sub-issue
+    #     id exists under several scenarios (wrong_room_floor, fix_failed) the
+    #     scenario hint disambiguates; otherwise route order (most specific
+    #     first) decides.
+    if subtype_hint:
+        candidates = [r for r in _routes() if r.subissue == subtype_hint]
+        if audience == "student":
+            candidates = [r for r in candidates if r.audience != "staff"]
+        if len(candidates) > 1 and scenario_hint:
+            preferred = [r for r in candidates if r.scenario == scenario_hint]
+            if preferred:
+                candidates = preferred
+        if candidates:
+            route = candidates[0]
+            via = "ai_hint"
     if route is None and scenario_hint:
         cand = next(
             (r for r in _routes() if r.kind == "scenario" and r.scenario == scenario_hint),
@@ -414,8 +598,15 @@ def compose_sop_match(
         return _not_found(lang, audience)
 
     # Re-derive the real SOP answer for the matched route via its anchor phrase.
+    # A route with no step list can still carry real chapter content in its
+    # guidance lead / next actions (reference chapters) — only give up when the
+    # routed answer has nothing at all to show.
     routed = answer_question(route.anchor, context, staff_access_token=staff_access_token)
-    if not routed.steps:
+    if not (
+        routed.steps
+        or routed.next_actions
+        or (routed.guidance_lead or "").strip()
+    ):
         return _not_found(lang, audience)
 
     return _match_from_answer(

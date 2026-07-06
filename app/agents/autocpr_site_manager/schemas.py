@@ -127,6 +127,10 @@ class AgentAnswer(BaseModel):
     source_status: List[str] = []
     attachments_note: str = ""
     answer_summary: str = ""
+    # The scenario guidance lead paragraph. Reference chapters (site opening /
+    # dashboard / course type / onboarding) carry their content here rather than
+    # in ``steps``, so downstream consumers can still present them.
+    guidance_lead: str = ""
     sop_images: List[SopMediaItem] = []
     operational_references: List[OperationalReference] = []
     incident_log_id: str = ""

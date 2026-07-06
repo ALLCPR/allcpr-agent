@@ -374,6 +374,7 @@ class SiteManagerAgent:
             source_status=source_status,
             attachments_note=attach_ack,
             answer_summary=answer_summary,
+            guidance_lead=lead_text,
             sop_images=sop_images,
             operational_references=operational_references,
             smart_manikin_subissue=smart_manikin_subissue,
