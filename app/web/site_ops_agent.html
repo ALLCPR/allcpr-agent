@@ -1313,6 +1313,7 @@ const COPY = {
     doNot:'Do not',
     sopImageRef:'SOP image reference',
     imgWhen:'Use when:',
+    accessPhotos:'Site access photos (staff only)',
     relatedRef:'Related SOP reference',
     noMedia:'No matching SOP image found.',
     // available SOP actions
@@ -1607,6 +1608,7 @@ const COPY = {
     doNot:'不要做',
     sopImageRef:'SOP 图片参考',
     imgWhen:'适用情形：',
+    accessPhotos:'站点门禁照片（仅员工）',
     relatedRef:'相关 SOP 参考',
     noMedia:'未匹配到 SOP 图片。',
     // 可用 SOP 操作
@@ -2459,6 +2461,19 @@ function render(data){
   const extraMediaSec = imgs.length > 1
     ? accordion(c.viewAdditionalImages, mediaGridHTML(imgs.slice(1), c, 99)) : '';
 
+  /* ICPIS §21 access/wayfinding photos — present only when the backend saw a
+     valid staff token. Image URLs hit the gated /api/secure-media endpoint, so
+     the token is appended for the <img> requests. */
+  const tok = staffToken();
+  const accImgs = (data.access_media || []).map(m => ({
+    url: m.url + '?staff_access_token=' + encodeURIComponent(tok),
+    title: m.title || '',
+    what_it_shows: m.caption || '',
+    source_file: m.section || ''
+  }));
+  const accessMediaSec = accImgs.length
+    ? accordion(c.accessPhotos, mediaGridHTML(accImgs, c, 99)) : '';
+
   /* Required evidence + escalation, side by side. */
   const evid = dropMatch(data.evidence_requested, SAFE_PHOTO_RE).slice(0, 6);
   const evSec = evid.length ? section(c.requiredEvidence, 'clip', checklist(evid, 6)) : '';
@@ -2496,6 +2511,7 @@ function render(data){
     ${nowHTML}
     ${treeSec}
     ${mediaSec}
+    ${accessMediaSec}
     ${primaryPair}
     ${dontSec}
     <div class="accordions">${recordedSec}${detailsBlock}</div>

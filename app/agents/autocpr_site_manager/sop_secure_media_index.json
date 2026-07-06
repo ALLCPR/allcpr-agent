@@ -1,0 +1,132 @@
+{
+  "section": "21",
+  "staff_only": true,
+  "items": [
+    {
+      "id": "s21_santa_clara_image8",
+      "file": "01f4cd393eba.jpg",
+      "site": "santa_clara",
+      "title": "Wayfinding sign",
+      "caption": "Wayfinding sign — training point is on the SECOND FLOOR.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_santa_clara_image9",
+      "file": "42e820e798c2.jpg",
+      "site": "santa_clara",
+      "title": "Access-control panel",
+      "caption": "Access-control panel / entry point.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_santa_clara_image10",
+      "file": "3887bdd4d6c0.jpg",
+      "site": "santa_clara",
+      "title": "Entrance lockbox",
+      "caption": "Entrance lockbox — holds the weekend access card. Return the card after use.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_santa_clara_image11",
+      "file": "e3a55fb7b941.jpg",
+      "site": "santa_clara",
+      "title": "Elevator",
+      "caption": "Elevator to the 2nd floor office area.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_santa_clara_image12",
+      "file": "2404477b7a5f.jpg",
+      "site": "santa_clara",
+      "title": "Stairs",
+      "caption": "Stairs to the 2nd floor.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_santa_clara_image13",
+      "file": "7444d3f41f34.jpg",
+      "site": "santa_clara",
+      "title": "Camera position",
+      "caption": "Camera position at the Santa Clara site.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image14",
+      "file": "f6ba88d437eb.jpg",
+      "site": "newark",
+      "title": "Main entrance",
+      "caption": "Main entrance — 8407 Central Ave, Newark.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image15",
+      "file": "6ac7b5c4f80e.jpg",
+      "site": "newark",
+      "title": "Lobby",
+      "caption": "Lobby of the Dobe coworking area.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image16",
+      "file": "5d6f6c29aa0e.jpg",
+      "site": "newark",
+      "title": "Wayfinding step 1",
+      "caption": "Wayfinding step 1 to room 2018 (2nd floor, no elevator).",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image17",
+      "file": "fdd9686d66fc.jpg",
+      "site": "newark",
+      "title": "Wayfinding step 2",
+      "caption": "Wayfinding step 2 to room 2018.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image18",
+      "file": "f834c94eea9f.jpg",
+      "site": "newark",
+      "title": "Wayfinding step 3",
+      "caption": "Wayfinding step 3 to room 2018.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image19",
+      "file": "fc0cb2171ba3.jpg",
+      "site": "newark",
+      "title": "Wayfinding step 4",
+      "caption": "Wayfinding step 4 to room 2018.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image20",
+      "file": "9ca21e6c407e.jpg",
+      "site": "newark",
+      "title": "Stairs (no elevator)",
+      "caption": "Stairs — the Newark site has no elevator.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    },
+    {
+      "id": "s21_newark_image21",
+      "file": "17c77aa1f38a.jpg",
+      "site": "newark",
+      "title": "Camera position",
+      "caption": "Camera position at the Newark site.",
+      "section": "ICPIS SOP §21 Site Access Directory",
+      "staff_only": true
+    }
+  ]
+}

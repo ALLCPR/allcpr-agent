@@ -37,6 +37,7 @@ from .smart_manikin_subissues import (
 from . import smart_manikin_inspection
 from .sop_media_index import find_relevant_sop_media
 from .sop_operational_refs import find_operational_references
+from . import secure_access_media
 from . import staff_access
 
 
@@ -331,6 +332,15 @@ class SiteManagerAgent:
             subissue=smart_manikin_subissue or issue_subtype,
         )
 
+        # ICPIS §21 access/wayfinding photos: staff-gated, and only on routes
+        # where they help someone get in (access issues and the device flow's
+        # wrong-room/floor wayfinding case).
+        access_media_refs: List[Dict[str, Any]] = []
+        if scenario == "venue_access_issue" or smart_manikin_subissue == "wrong_room_floor":
+            access_media_refs = secure_access_media.access_media(
+                question, context, unlocked=staff_unlocked
+            )
+
         attach_ack = _summarize_attachments(context, lang)
         answer_summary = _answer_summary(lang, issue_type, severity, review, scenario)
 
@@ -392,6 +402,7 @@ class SiteManagerAgent:
             staff_access_unlocked=staff_unlocked,
             passcode_ref_available=passcode_ref_available,
             passcode_revealed=passcode_revealed,
+            access_media=access_media_refs,
         )
 
 

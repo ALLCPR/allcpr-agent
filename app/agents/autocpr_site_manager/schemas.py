@@ -144,6 +144,10 @@ class AgentAnswer(BaseModel):
     issue_subtype: str = ""
     route_detail: str = ""
     policy_approval_required: bool = False
+    # Staff-gated ICPIS §21 access/wayfinding photos. Only populated when a
+    # valid staff token was presented; URLs point at the gated
+    # /api/secure-media endpoint, never at ungated static files.
+    access_media: List[Dict[str, str]] = []
     # Staff-access / passcode redaction state for this response.
     # ``passcode_ref_available`` = a source-backed internal passcode matched;
     # ``passcode_revealed`` = it was actually shown (requires a valid staff token);

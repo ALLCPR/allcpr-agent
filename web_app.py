@@ -10,7 +10,7 @@ from contextlib import asynccontextmanager
 from pathlib import Path
 
 from fastapi import FastAPI, Header, HTTPException, Query
-from fastapi.responses import HTMLResponse
+from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
 from app.agents.autocpr_site_manager import answer_question
@@ -46,7 +46,7 @@ from app.agents.autocpr_site_manager.student_checks import (
     append_student_check,
     list_student_checks,
 )
-from app.agents.autocpr_site_manager import staff_access
+from app.agents.autocpr_site_manager import secure_access_media, staff_access
 from app.agents.autocpr_site_manager.schemas import (
     AgentAnswer,
     AgentAskRequest,
@@ -109,6 +109,27 @@ def api_staff_access_unlock(req: StaffAccessUnlockRequest) -> dict:
     if not staff_access.verify_pin(req.pin):
         raise HTTPException(status_code=401, detail="invalid staff PIN")
     return {"ok": True, "token": staff_access.issue_token()}
+
+
+@app.get("/api/secure-media/{name}")
+def api_secure_media(
+    name: str,
+    staff_access_token: str | None = Query(default=None),
+    x_staff_access_token: str | None = Header(default=None),
+) -> FileResponse:
+    """Serve one ICPIS §21 access/wayfinding photo — staff token required.
+
+    These images are deliberately NOT under /static (which is ungated). The
+    token comes from the header or, for <img> tags, the query string. Only
+    filenames present in the committed secure-media index resolve, so nothing
+    outside the secure media directory can ever be served.
+    """
+    if not staff_access.verify_token(x_staff_access_token or staff_access_token):
+        raise HTTPException(status_code=401, detail="staff access required")
+    path = secure_access_media.resolve_file(name)
+    if path is None:
+        raise HTTPException(status_code=404, detail="unknown media")
+    return FileResponse(path, media_type="image/jpeg")
 
 
 @app.post("/api/agents/autocpr-site-manager/ask", response_model=AgentAnswer)
