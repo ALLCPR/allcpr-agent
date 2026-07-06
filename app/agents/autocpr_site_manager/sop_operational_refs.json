@@ -1386,6 +1386,97 @@
       "do_not": [
         "Do not repair or dismantle damaged equipment."
       ]
+    },
+    {
+      "id": "escalation_matrix_reference",
+      "scenario": "escalation_guidance",
+      "title": "Escalation matrix (ICPIS SOP §18)",
+      "applies_to": [
+        "escalate",
+        "escalation",
+        "who to contact",
+        "who do i call",
+        "supervisor",
+        "engineer",
+        "vendor",
+        "refund",
+        "insurance",
+        "lease",
+        "damaged",
+        "upgrade",
+        "升级",
+        "上报",
+        "找谁",
+        "退款"
+      ],
+      "source_status": "official SOP source",
+      "priority": 150,
+      "items": [
+        {
+          "label": "iPad / tablet power or battery",
+          "value": "Staff can: Confirm on charge; save evidence; mark not ready. Must not: Open, repair, replace parts, handle unsafe electrical parts. Escalate when: Will not power on/charge after confirming power.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Black tab / app won't load",
+          "value": "Staff can: Reload/refresh once and wait; save evidence. Must not: Invent browser/device repair or reset steps. Escalate when: Reload does not fix it.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Bluetooth / manikin connection",
+          "value": "Staff can: Keep manikin + PAD powered; source-recorded restart only. Must not: Dismantle; invent reset/calibration/permission fixes. Escalate when: Still not connecting / no data.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Camera / browser permission",
+          "value": "Staff can: Check basic in-app permission prompt; capture error text. Must not: Perform unsupported technical fixes. Escalate when: Still blocked.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Wi-Fi / internet",
+          "value": "Staff can: Confirm scope; capture error evidence; authorized power check only. Must not: Change unauthorized network equipment. Escalate when: Site network or platform down.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Facility power / outage",
+          "value": "Staff can: Confirm safety/scope; ask venue to inspect/reset; build packet. Must not: Operate breakers; rewire/repair outlets. Escalate when: Outage affects class.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Door / access issue",
+          "value": "Staff can: Confirm location; record attempts; mark session not ready. Must not: Force doors/locks; guess or share codes. Escalate when: Access blocked / class delayed.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Missing supplies",
+          "value": "Staff can: Restock what you have; note and photograph. Must not: Make a student responsible for staff restocking. Escalate when: Cannot restock on site.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Damaged equipment",
+          "value": "Staff can: Photograph; note exact item; mark not ready. Must not: Repair or dismantle. Escalate when: Any damage.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        },
+        {
+          "label": "Refund / cost / insurance / lease / safety / legal",
+          "value": "Staff can: Collect evidence; prepare escalation packet. Must not: Promise or decide outcome. Escalate when: Always.",
+          "sensitivity": "normal",
+          "fact_type": "icpis_sop"
+        }
+      ],
+      "media_tags": [],
+      "do_not": [
+        "Staff never self-approve refund/cost/insurance/lease/safety/legal outcomes — always escalate."
+      ]
     }
   ]
 }

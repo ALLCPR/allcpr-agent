@@ -299,12 +299,39 @@ def _query_tags(question: str, scenario: str) -> set[str]:
     return tags
 
 
-def find_relevant_sop_media(question: str, scenario: str, top_k: int = 3) -> List[SopMediaItem]:
+# Preferred image ids per detected sub-issue, strongest first. This is what
+# makes the TOP image illustrate the user's actual problem instead of a fixed
+# per-scenario order (e.g. "ipad no battery" should lead with the tablet home
+# screen, not the BLS session example). Ids are the curated index ids; a unit
+# test asserts every id listed here still exists in the index.
+_SUBISSUE_MEDIA_PRIORITY: Dict[str, tuple] = {
+    # Smart Manikin device sub-issues
+    "ipad_pad_power_or_open": ("tablet_home_two_modules", "app_login_screen"),
+    "bluetooth_connection": ("app_bls_session_example", "app_login_screen"),
+    "training_no_data": ("app_bls_session_example", "app_login_screen"),
+    "black_screen_app_restart": ("app_login_screen", "tablet_home_two_modules"),
+    "camera_browser_permission": ("app_bls_session_example", "app_login_screen"),
+    "timer_logout_reset": ("app_login_screen", "app_bls_session_example"),
+    "completion_photo": ("app_bls_session_example",),
+    # inspection subtypes
+    "table_station_precheck": ("equipment_placement_diagram", "station_floor_setup"),
+    "equipment_check": ("equipment_placement_diagram", "station_floor_setup"),
+    "equipment_placement": ("equipment_placement_diagram", "station_floor_setup"),
+    "site_checklist": ("equipment_placement_diagram", "station_floor_setup"),
+}
+
+
+def find_relevant_sop_media(
+    question: str, scenario: str, top_k: int = 3, subissue: str = ""
+) -> List[SopMediaItem]:
     """Return high-confidence SOP images for a question/scenario.
 
     Only scenarios with clear source-media relationships are matched. General
     incidents such as power or internet outage intentionally return no media
-    unless explicit scenario tags exist in the index.
+    unless explicit scenario tags exist in the index. When ``subissue`` is a
+    detected sub-issue/subtype slug, images curated for that exact problem are
+    ranked first (via ``_SUBISSUE_MEDIA_PRIORITY`` and the index's own
+    ``related_steps`` metadata).
     """
     if scenario not in SCENARIO_TAGS:
         return []
@@ -315,6 +342,7 @@ def find_relevant_sop_media(question: str, scenario: str, top_k: int = 3) -> Lis
         return []
 
     query_tags = _query_tags(question, scenario)
+    priority = _SUBISSUE_MEDIA_PRIORITY.get(subissue or "", ())
     matches = []
     for item in build_media_index():
         if item.contains_access_info or not item.safe_to_show_to_students:
@@ -329,6 +357,12 @@ def find_relevant_sop_media(question: str, scenario: str, top_k: int = 3) -> Lis
             score += 3
         if "venue_access_issue" == scenario and {"santa", "clara"} & item_tags:
             score += 2
+        # Sub-issue relevance dominates the generic tag score so the top card
+        # always illustrates the detected problem.
+        if item.id in priority:
+            score += (len(priority) - priority.index(item.id)) * 10
+        elif subissue and any(subissue in step for step in (item.related_steps or [])):
+            score += 8
         matches.append((score, item))
 
     matches.sort(key=lambda pair: (-pair[0], pair[1].source_file, pair[1].id))

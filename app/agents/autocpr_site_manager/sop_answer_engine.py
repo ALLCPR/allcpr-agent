@@ -41,6 +41,7 @@ from typing import Any, Dict, List, Optional, Tuple
 from . import scenario_subissues as _gsub
 from . import scenarios as _scenarios
 from . import smart_manikin_subissues as _sub
+from .icpis_sop import section as _icpis_section
 from .retriever import tokenize
 from .schemas import AgentAnswer
 
@@ -238,6 +239,41 @@ def _signal_tokens(text: str) -> set[str]:
     return {t for t in tokenize(text) if t not in _STOPWORDS}
 
 
+# ICPIS SOP §19 "Quick Troubleshooting Index" wiring: the master document's own
+# user_says → route table feeds the retrieval vocabulary, so the phrases staff
+# were trained on always resolve, and future edits to the structured JSON flow
+# in automatically. Maps the ICPIS route slug to an engine route.
+# Deliberately unmapped: "staff_only_access_logic" rows (passcode/Wi-Fi-password
+# queries are special-cased by the classifier and staff-gated) and
+# "student_quick_class_readiness" (its one phrase, "student can't start", is
+# already class_cannot_start vocabulary and must not be pulled elsewhere).
+_ICPIS_ROUTE_TO_ENGINE: Dict[str, Tuple[str, str]] = {
+    "tablet_power": ("subissue", _sub.IPAD_PAD_POWER_OR_OPEN),
+    "black_screen_app_load": ("subissue", _sub.BLACK_SCREEN_APP_RESTART),
+    "bluetooth_connection": ("subissue", _sub.BLUETOOTH_CONNECTION),
+    "camera_browser_permission": ("subissue", _sub.CAMERA_BROWSER_PERMISSION),
+    "timer_logout_reset": ("subissue", _sub.TIMER_LOGOUT_RESET),
+    "wifi_internet": ("scenario", "internet_outage"),
+    "facility_power": ("scenario", "electricity_outage"),
+    "access_issue": ("scenario", "venue_access_issue"),
+    "table_station_setup": ("scenario", "smart_manikin_site_inspection"),
+    "missing_supplies_dirty_damaged": ("scenario", "smart_manikin_site_inspection"),
+}
+
+
+def _icpis_index_terms() -> Dict[Tuple[str, str], Tuple[str, ...]]:
+    """user_says phrases from the ICPIS quick index, keyed by engine route."""
+    grouped: Dict[Tuple[str, str], List[str]] = {}
+    for row in (_icpis_section("troubleshooting_index") or []):
+        if not isinstance(row, dict):
+            continue
+        phrase = str(row.get("user_says") or "").strip().lower()
+        target = _ICPIS_ROUTE_TO_ENGINE.get(str(row.get("route") or ""))
+        if phrase and target:
+            grouped.setdefault(target, []).append(phrase)
+    return {key: tuple(phrases) for key, phrases in grouped.items()}
+
+
 class _Route:
     """One retrievable SOP route: a scenario or a Smart Manikin sub-issue."""
 
@@ -265,13 +301,14 @@ _STAFF_ONLY_SCENARIOS = {"smart_manikin_site_inspection"}
 
 def _build_routes() -> List[_Route]:
     routes: List[_Route] = []
+    icpis_terms = _icpis_index_terms()
 
     # Sub-issue routes (Smart Manikin device problems) — most specific, first.
     for subissue, terms in _sub._PATTERNS:
         anchor = _SUBISSUE_ANCHORS.get(subissue)
         if not anchor:
             continue
-        extra = _EXTRA_ROUTE_TERMS.get(subissue, ())
+        extra = _EXTRA_ROUTE_TERMS.get(subissue, ()) + icpis_terms.get(("subissue", subissue), ())
         routes.append(_Route(
             route_id=f"subissue:{subissue}",
             kind="subissue",
@@ -301,7 +338,7 @@ def _build_routes() -> List[_Route]:
         if scenario == "unknown" or not keywords:
             continue
         anchor = keywords[0]
-        extra = _EXTRA_ROUTE_TERMS.get(scenario, ())
+        extra = _EXTRA_ROUTE_TERMS.get(scenario, ()) + icpis_terms.get(("scenario", scenario), ())
         audience = "staff" if scenario in _STAFF_ONLY_SCENARIOS else "both"
         routes.append(_Route(
             route_id=f"scenario:{scenario}",
@@ -402,6 +439,11 @@ def _image_refs(answer: AgentAnswer, lang: str) -> List[Dict[str, str]]:
         refs.append({
             "title": getattr(img, "title", "") or "SOP reference image",
             "path": url,
+            # Curated captions so the user knows what the photo shows and when
+            # it applies (metadata is source-reviewed, never image analysis).
+            "what_it_shows": getattr(img, "what_it_shows", "") or getattr(img, "description", ""),
+            "when_to_show": getattr(img, "when_to_show", ""),
+            "source_file": getattr(img, "source_file", ""),
             "caution": caution,
         })
     return refs

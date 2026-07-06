@@ -174,7 +174,8 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
         "开始前", "第一件事", "分点流程",
         # cleaning / supplies / consumables (site checklist items)
         "trash full", "trash", "empty trash", "no wipes", "out of wipes",
-        "no gloves", "out of gloves", "supplies missing", "supplies low",
+        "no gloves", "out of gloves", "supplies missing", "missing supplies",
+        "supplies are missing", "supplies low",
         "restock", "dirty room", "room is dirty", "need disinfect", "need to clean",
         "mask adapter", "mask adaptor", "垃圾满了", "垃圾满", "倒垃圾", "没有湿巾",
         "没有手套", "耗材不够", "耗材没了", "补货", "房间很脏", "房间脏", "需要打扫",
@@ -436,6 +437,11 @@ def classify(question: str, context: Optional[Dict[str, Any]] = None) -> str:
     # must win before the venue-access rule ("lock" would substring-match
     # "blocking") and the incident-report camera-monitoring rule.
     if "camera" in text and ("browser" in text or "permission" in text or "浏览器" in text):
+        return "smart_manikin_troubleshooting"
+    # "APP won't load" is the device flow (ICPIS §8), not an internet outage —
+    # the outage rule's generic "won't load" would otherwise steal it. Website /
+    # platform loading stays with the internet rule.
+    if "app" in text and any(t in text for t in ("won't load", "wont load", "not loading", "won't open", "wont open", "打不开")) and "website" not in text:
         return "smart_manikin_troubleshooting"
     matched = ""
     for scenario, keywords in _RULES:

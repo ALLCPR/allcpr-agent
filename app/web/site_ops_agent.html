@@ -364,6 +364,9 @@
   }
   .media-body{padding:10px 11px}
   .media-title{font-weight:800;font-size:12.5px;margin:0 0 4px}
+  .media-desc{font-size:12px;color:var(--ink);margin:0 0 4px;line-height:1.45}
+  .media-when{font-size:11.5px;color:var(--muted);margin:0 0 4px;line-height:1.4}
+  .media-when strong{color:var(--ink);font-weight:700}
   .media-src{font-size:11px;color:var(--muted);margin:0;word-break:break-word;line-height:1.4}
   .media-empty{
     display:flex;align-items:center;gap:10px;border:1px dashed var(--line);border-radius:var(--radius-sm);
@@ -1309,6 +1312,7 @@ const COPY = {
     escalateTo:'Escalate to',
     doNot:'Do not',
     sopImageRef:'SOP image reference',
+    imgWhen:'Use when:',
     relatedRef:'Related SOP reference',
     noMedia:'No matching SOP image found.',
     // available SOP actions
@@ -1602,6 +1606,7 @@ const COPY = {
     escalateTo:'升级给谁',
     doNot:'不要做',
     sopImageRef:'SOP 图片参考',
+    imgWhen:'适用情形：',
     relatedRef:'相关 SOP 参考',
     noMedia:'未匹配到 SOP 图片。',
     // 可用 SOP 操作
@@ -1929,6 +1934,10 @@ function dedupeMediaItems(items){
 function mediaGridHTML(items, c, limit=3){
   const cards = (items || []).slice(0, limit).map(item => {
     const url = item.url || item.path || '';
+    // Curated captions: what the photo shows + when it applies, so the image
+    // is never a bare thumbnail the user cannot interpret.
+    const shows = String(item.what_it_shows || item.description || '').slice(0, 220);
+    const when = String(item.when_to_show || '').slice(0, 160);
     return `<a class="media-card" href="${esc(url)}" target="_blank" rel="noopener">
       <span class="media-thumb">
         <img src="${esc(url)}" alt="${esc(item.title || '')}" loading="lazy" />
@@ -1936,6 +1945,8 @@ function mediaGridHTML(items, c, limit=3){
       </span>
       <span class="media-body">
         <p class="media-title">${esc(item.title || '')}</p>
+        ${shows ? `<p class="media-desc">${esc(shows)}</p>` : ''}
+        ${when ? `<p class="media-when"><strong>${esc(c.imgWhen)}</strong> ${esc(when)}</p>` : ''}
         <p class="media-src">${esc(item.source_file || item.source || item.caution || '')}</p>
       </span>
     </a>`;

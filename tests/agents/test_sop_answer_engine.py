@@ -325,3 +325,48 @@ def test_student_audience_hides_staff_only_inspection_route():
 def test_sop_assist_recommended_flags_weak_answers_only():
     assert engine.sop_assist_recommended(answer_question("camera seems off")) is True
     assert engine.sop_assist_recommended(answer_question("power outage")) is False
+
+
+# ---- ICPIS master SOP wiring ------------------------------------------------
+def test_icpis_quick_index_phrases_resolve_to_their_route():
+    """Every §19 quick-index phrase (except the deliberately unmapped access /
+    readiness rows) must resolve to its mapped route via the KB engine."""
+    from app.agents.autocpr_site_manager.icpis_sop import section as icpis_section
+
+    rows = icpis_section("troubleshooting_index") or []
+    assert rows, "expected the ICPIS troubleshooting index to be present"
+    checked = 0
+    for row in rows:
+        target = engine._ICPIS_ROUTE_TO_ENGINE.get(str(row.get("route") or ""))
+        if not target:
+            continue
+        kind, key = target
+        m = engine.compose_sop_match(str(row["user_says"]))
+        assert m["found"], row["user_says"]
+        # The matched issue must be the mapped route itself, or a more specific
+        # sub-issue of the mapped scenario. The doc groups "no training data"
+        # under its §9 Bluetooth section; our dedicated training_no_data route
+        # is the same section's documented fix, so it counts as a match.
+        acceptable = {key}
+        if key == "bluetooth_connection":
+            acceptable.add("training_no_data")
+        if key == "smart_manikin_site_inspection":
+            # Damaged-equipment wording ("manikin broken") may route to the
+            # device flow — same do-not-repair + photograph + escalate handling
+            # from the same master SOP, so it is a correct resolution.
+            acceptable.add("smart_manikin_troubleshooting")
+        a = answer_question(str(row["user_says"]))
+        got = {m["matched_issue"], a.scenario, a.smart_manikin_subissue, a.issue_subtype}
+        assert acceptable & got, (row["user_says"], key, m["matched_issue"], a.scenario)
+        checked += 1
+    assert checked >= 15, f"only {checked} quick-index rows were verified"
+
+
+def test_escalation_matrix_reference_surfaces_for_escalation_queries():
+    a = answer_question("when do i escalate to a supervisor")
+    assert a.scenario == "escalation_guidance"
+    ids = [getattr(r, "id", "") for r in a.operational_references]
+    assert "escalation_matrix_reference" in ids, ids
+    matrix = next(r for r in a.operational_references if r.id == "escalation_matrix_reference")
+    labels = [item.label for item in matrix.items]
+    assert any("Refund" in l for l in labels), labels

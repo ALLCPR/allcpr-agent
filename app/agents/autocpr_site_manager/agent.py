@@ -236,7 +236,6 @@ class SiteManagerAgent:
         source_status = _glist(guidance, "source_status")
         lead_text = str(guidance.get("lead", ""))
         sources = _unique_sources(chunks)
-        sop_images = find_relevant_sop_media(question, scenario, top_k=3)
         operational_references = find_operational_references(question, scenario, context, limit=3)
         if scenario == smart_manikin_inspection.SCENARIO:
             # The inspection SOP drives its own source-backed references.
@@ -324,6 +323,13 @@ class SiteManagerAgent:
                 next_actions = list(general_focused.get("next_actions", next_actions) or [])
                 route_detail = ROUTE_LABELS.get(scenario, "")
             policy_approval_required = scenario_policy_approval_required(scenario, issue_subtype)
+
+        # Media matching runs after sub-issue detection so the top image
+        # illustrates the detected problem, not just the broad scenario.
+        sop_images = find_relevant_sop_media(
+            question, scenario, top_k=3,
+            subissue=smart_manikin_subissue or issue_subtype,
+        )
 
         attach_ack = _summarize_attachments(context, lang)
         answer_summary = _answer_summary(lang, issue_type, severity, review, scenario)
