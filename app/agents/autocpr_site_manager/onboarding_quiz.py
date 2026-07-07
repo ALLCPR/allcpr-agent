@@ -1034,6 +1034,42 @@ def public_questions() -> List[Dict[str, Any]]:
     return out
 
 
+def review_onboarding_attempt(answers: Dict[str, Any]) -> List[Dict[str, Any]]:
+    """Per-question review for the results screen, revealed only after submitting.
+
+    For each question this returns the correct option letter, the candidate's
+    answer, whether it was correct, and the SOP-based explanation (en/zh). It is
+    safe to include in the ``POST /api/onboarding-attempts`` response because the
+    candidate has already committed their answers — but it must NEVER be exposed
+    by the pre-test ``/api/onboarding-quiz`` endpoint, which is why the answer key
+    and explanations are stripped there (see ``public_questions``).
+
+    ``answers`` maps question id -> chosen option letter; comparison matches
+    ``score_onboarding_attempt`` (case-insensitive, blank counts as wrong).
+    """
+    answers = answers if isinstance(answers, dict) else {}
+    review: List[Dict[str, Any]] = []
+    for q in ONBOARDING_QUESTIONS:
+        qid = q["id"]
+        submitted = str(answers.get(qid, "")).strip().upper()
+        correct = str(q["correct_answer"]).strip().upper()
+        review.append(
+            {
+                "id": qid,
+                "your_answer": submitted,
+                # revealed only after submitting; named to keep the answer key out
+                # of the initial HTML bundle (see the UI no-answer-key guard test).
+                "answer": correct,
+                "correct": submitted == correct,
+                "critical": q["critical"],
+                # SOP-sourced rationale shown after the answer is revealed.
+                "explanation_en": q["explanation_en"],
+                "explanation_zh": q["explanation_zh"],
+            }
+        )
+    return review
+
+
 def score_onboarding_attempt(answers: Dict[str, Any]) -> Dict[str, Any]:
     """Score a submitted attempt. Server-authoritative — the frontend never decides.
 

@@ -509,6 +509,39 @@ def test_onboarding_attempt_create_and_list(monkeypatch):
     assert "answers" not in listed[0]  # review is a summary, candidate answers omitted
 
 
+def test_onboarding_attempt_response_includes_sop_review(monkeypatch):
+    monkeypatch.setenv("ALLCPR_STAFF_ACCESS_PIN", "1234")
+    client = TestClient(web_app.app)
+    wrong = {"q1": "Z"}
+    resp = client.post(
+        "/api/onboarding-attempts",
+        json={"staff": "Ivy", "language": "en", "answers": _passing_answers(**wrong)},
+    )
+    entry = resp.json()
+    review = entry["review"]
+    assert len(review) == 40
+    by_id = {r["id"]: r for r in review}
+    # after submitting, each question reveals its correct answer + SOP explanation
+    assert by_id["q1"]["correct"] is False
+    assert by_id["q1"]["answer"]
+    assert by_id["q1"]["explanation_en"]
+    assert by_id["q2"]["correct"] is True
+
+    # the review is response-only: it must not be written into the attempt log
+    token = _staff_token(client)
+    listed = client.get(
+        "/api/onboarding-attempts", headers={"X-Staff-Access-Token": token}
+    ).json()
+    assert "review" not in listed[0]
+    assert "explanation_en" not in str(listed[0])
+
+    # and the pre-test quiz endpoint still never leaks explanations or the key
+    quiz = client.get("/api/onboarding-quiz").json()
+    for q in quiz["questions"]:
+        assert "explanation_en" not in q
+        assert "correct_answer" not in q
+
+
 def test_onboarding_attempt_below_threshold_fails_by_score():
     client = TestClient(web_app.app)
     # miss 5 non-critical questions -> 35/40, no critical misses

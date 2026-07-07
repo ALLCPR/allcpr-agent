@@ -12,6 +12,7 @@ from app.agents.autocpr_site_manager.onboarding_quiz import (
     PASSING_SCORE,
     TOTAL_QUESTIONS,
     public_questions,
+    review_onboarding_attempt,
     score_onboarding_attempt,
 )
 
@@ -99,6 +100,38 @@ def test_onboarding_quiz_critical_auto_fail_even_with_high_score():
     misses = result["critical_misses"]
     assert any(m["id"] == "q2" for m in misses)
     assert misses[0]["concept"]  # plain-language concept label present
+
+
+def test_every_question_carries_a_sop_explanation():
+    # The review shown after answering must have real explanation text in both langs.
+    for q in ONBOARDING_QUESTIONS:
+        assert q["explanation_en"].strip(), f"{q['id']} missing explanation_en"
+        assert q["explanation_zh"].strip(), f"{q['id']} missing explanation_zh"
+
+
+def test_review_reveals_correct_answer_and_explanation_per_question():
+    answers = _correct_answers()
+    answers["q1"] = "Z"  # one wrong to exercise both branches
+    review = review_onboarding_attempt(answers)
+    assert len(review) == 40
+    by_id = {r["id"]: r for r in review}
+    # correct question: flagged correct, carries the key + SOP explanation
+    ok = by_id["q2"]
+    assert ok["correct"] is True
+    assert ok["your_answer"] == ok["answer"]
+    assert ok["explanation_en"] and ok["explanation_zh"]
+    # wrong question: flagged incorrect but still reveals the correct answer
+    bad = by_id["q1"]
+    assert bad["correct"] is False
+    assert bad["your_answer"] == "Z"
+    assert bad["answer"]  # the key is revealed after submitting
+    assert bad["explanation_en"]
+
+
+def test_review_marks_blank_answers_wrong():
+    review = review_onboarding_attempt({})
+    assert all(r["correct"] is False for r in review)
+    assert all(r["your_answer"] == "" for r in review)
 
 
 def test_scoring_is_case_insensitive_and_treats_missing_as_wrong():

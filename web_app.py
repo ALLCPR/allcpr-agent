@@ -41,6 +41,7 @@ from app.agents.autocpr_site_manager.onboarding_quiz import (
     PASSING_SCORE,
     TOTAL_QUESTIONS,
     public_questions,
+    review_onboarding_attempt,
 )
 from app.agents.autocpr_site_manager.student_checks import (
     append_student_check,
@@ -284,9 +285,17 @@ def api_create_onboarding_attempt(req: OnboardingAttemptRequest) -> dict:
 
     The frontend never decides pass/fail — the score is recomputed from the
     answers in the storage layer, so a client-supplied score is ignored.
+
+    The response also carries a per-question ``review`` (correct answer + the
+    SOP-based explanation) so the candidate sees why each answer was right or
+    wrong. The review is returned only here, after answers are committed — it is
+    never persisted to the attempt log and never exposed by the pre-test
+    ``/api/onboarding-quiz`` endpoint.
     """
     payload = req.model_dump() if hasattr(req, "model_dump") else req.dict()
-    return append_onboarding_attempt(payload)
+    entry = append_onboarding_attempt(payload)
+    # Attach the answer/explanation review to the response only (not persisted).
+    return {**entry, "review": review_onboarding_attempt(payload.get("answers"))}
 
 
 @app.get("/api/onboarding-attempts")

@@ -708,6 +708,22 @@
 	  .onb-res-title svg{width:14px;height:14px;flex:0 0 auto;color:var(--red)}
 	  .onb-res-sec ul{margin:0;padding-left:18px;font-size:12.5px;color:var(--ink-soft);line-height:1.55}
 	  .onb-res-sec.crit ul{color:#8a1417}
+	  .onb-res-sec.rev{padding:12px}
+	  .onb-rev{border:1px solid var(--line);border-left-width:3px;border-radius:9px;padding:9px 11px;margin-top:9px;background:var(--bg)}
+	  .onb-rev:first-of-type{margin-top:2px}
+	  .onb-rev.ok{border-left-color:#0a7a37}
+	  .onb-rev.no{border-left-color:var(--red);background:var(--red-soft)}
+	  .onb-rev-q{display:flex;align-items:flex-start;gap:8px;margin:0 0 7px;font-size:12.5px;font-weight:700;color:var(--ink);line-height:1.45}
+	  .onb-rev-q>span:nth-child(2){flex:1}
+	  .onb-rev-tag{flex:0 0 auto;font-size:10px;font-weight:800;border-radius:5px;padding:1px 7px;letter-spacing:.02em}
+	  .onb-rev-tag.ok{color:#0a7a37;background:#e7f6ec;border:1px solid #a6d9b8}
+	  .onb-rev-tag.no{color:#8a1417;background:#fff;border:1px solid var(--red-line)}
+	  .onb-rev-line{margin:0 0 4px;font-size:12px;line-height:1.5;color:var(--ink-soft)}
+	  .onb-rev-line b{color:var(--ink);font-weight:750}
+	  .onb-rev-line.correct b{color:#0a7a37}
+	  .onb-rev-line.your b{color:#8a1417}
+	  .onb-rev-exp{margin:6px 0 0;font-size:12px;line-height:1.55;color:var(--ink-soft)}
+	  .onb-sop-badge{display:inline-block;margin-right:6px;font-size:10px;font-weight:800;color:#2457b8;background:#eef3fd;border:1px solid #c5d7f4;border-radius:5px;padding:1px 7px;vertical-align:middle;letter-spacing:.02em}
 	  .tp-draft{margin-top:9px}
   .tp-draft textarea{
     width:100%;border:1px solid var(--line);border-radius:8px;padding:9px 11px;font:inherit;
@@ -1509,12 +1525,17 @@ const COPY = {
     onboardingRetakeBtn:'Retake test', onboardingDone:'Close',
     onboardingSaveError:'Could not submit the test. Please try again.',
     onboardingLoadError:'Could not load the test. Please try again.',
+    onboardingReview:'Answer review', onboardingFromSop:'From the SOP',
+    onboardingCorrectAnswer:'Correct answer', onboardingYourAnswer:'Your answer',
+    onboardingBlankAnswer:'No answer', onboardingCorrectTag:'Correct', onboardingWrongTag:'Incorrect',
     onbConcepts:{
       'before photos before cleaning':'Take before photos before cleaning or organizing',
       'no old/fake/staged photos':'No old or staged replacement photos',
       'safety hazards':'Identify and handle safety hazards',
       'report unresolved issues':'Photograph and report unresolved issues',
-      'no unauthorized repair':'No unauthorized dismantling or repair'
+      'no unauthorized repair':'No unauthorized dismantling or repair',
+      'no unauthorized electrical/network repair':'No unauthorized electrical or network repair',
+      'real and complete records':'Records and photos must be real and complete'
     },
     error:'Unable to reach the assistant service'
   },
@@ -1801,12 +1822,17 @@ const COPY = {
     onboardingRetakeBtn:'重新测试', onboardingDone:'关闭',
     onboardingSaveError:'提交测试失败，请重试。',
     onboardingLoadError:'加载测试失败，请重试。',
+    onboardingReview:'答案解析', onboardingFromSop:'依据 SOP',
+    onboardingCorrectAnswer:'正确答案', onboardingYourAnswer:'你的答案',
+    onboardingBlankAnswer:'未作答', onboardingCorrectTag:'答对', onboardingWrongTag:'答错',
     onbConcepts:{
       'before photos before cleaning':'先拍巡检前照片，再清洁整理',
       'no old/fake/staged photos':'不得使用旧照片或摆拍替代照片',
       'safety hazards':'识别并处理安全隐患',
       'report unresolved issues':'无法解决的问题必须拍照上报',
-      'no unauthorized repair':'未经授权不得拆卸或维修设备'
+      'no unauthorized repair':'未经授权不得拆卸或维修设备',
+      'no unauthorized electrical/network repair':'未经授权不得维修电气或网络设备',
+      'real and complete records':'记录与照片必须真实、完整'
     },
     error:'无法连接到助手服务'
   }
@@ -3442,6 +3468,39 @@ async function submitOnboarding(){
     if(msg){ msg.textContent = c.onboardingSaveError; msg.className = 'insp-save-msg err'; msg.hidden = false; }
   }
 }
+function onbOptionText(qid, letter){
+  const q = (onbState.questions || []).find(x => x.id === qid);
+  if(!q) return letter;
+  const opts = (selectedLang === 'zh' ? q.options_zh : q.options_en) || [];
+  const match = opts.find(op => optLetter(op) === letter);
+  return match || letter;
+}
+// After-submission review: reveal the correct answer + the SOP-based explanation
+// for every question. The answer key and explanations only arrive in the attempt
+// response (never from /api/onboarding-quiz), so this can't leak during the test.
+function renderOnbReview(result){
+  const c = copy();
+  const zh = selectedLang === 'zh';
+  const review = (result && result.review) || [];
+  if(!review.length) return '';
+  const items = review.map(rv => {
+    const num = onbQNumber(rv.id);
+    const prompt = onbQPrompt(rv.id);
+    const exp = zh ? rv.explanation_zh : rv.explanation_en;
+    const okCls = rv.correct ? 'ok' : 'no';
+    const tag = rv.correct ? c.onboardingCorrectTag : c.onboardingWrongTag;
+    const critTag = rv.critical ? `<span class="onb-crit-tag">${esc(c.onboardingCritical)}</span>` : '';
+    const yourText = rv.your_answer ? esc(onbOptionText(rv.id, rv.your_answer)) : esc(c.onboardingBlankAnswer);
+    const yourRow = rv.correct ? '' : `<p class="onb-rev-line your"><b>${esc(c.onboardingYourAnswer)}:</b> ${yourText}</p>`;
+    return `<div class="onb-rev ${okCls}">
+      <p class="onb-rev-q"><span class="onb-q-num">${esc(num)}</span><span>${esc(prompt)}${critTag}</span><span class="onb-rev-tag ${okCls}">${esc(tag)}</span></p>
+      <p class="onb-rev-line correct"><b>${esc(c.onboardingCorrectAnswer)}:</b> ${esc(onbOptionText(rv.id, rv.answer))}</p>
+      ${yourRow}
+      <p class="onb-rev-exp"><span class="onb-sop-badge">${esc(c.onboardingFromSop)}</span> ${esc(exp)}</p>
+    </div>`;
+  }).join('');
+  return `<div class="onb-res-sec rev"><p class="onb-res-title">${svg('clip')} ${esc(c.onboardingReview)}</p>${items}</div>`;
+}
 function renderOnbResult(result){
   const c = copy();
   const box = $('#onb-result');
@@ -3462,11 +3521,7 @@ function renderOnbResult(result){
       result.critical_misses.map(m => `<li>Q${esc(onbQNumber(m.id))} — ${esc(onbConceptLabel(m.concept))}</li>`).join('') +
       `</ul></div>`;
   }
-  if(result.missed_questions && result.missed_questions.length){
-    html += `<div class="onb-res-sec"><p class="onb-res-title">${svg('clip')} ${esc(c.onboardingMissed)}</p><ul>` +
-      result.missed_questions.map(qid => `<li>Q${esc(onbQNumber(qid))}. ${esc(onbQPrompt(qid))}</li>`).join('') +
-      `</ul></div>`;
-  }
+  html += renderOnbReview(result);
   if(!passed) html += `<p class="insp-note-row">${esc(c.onboardingRetake)}</p>`;
   html += `<div class="insp-foot">${passed ? '' : `<button type="button" class="sa-btn" id="onb-retake">${esc(c.onboardingRetakeBtn)}</button>`}<button type="button" class="sa-btn primary" id="onb-done">${esc(c.onboardingDone)}</button></div>`;
   box.innerHTML = html;
