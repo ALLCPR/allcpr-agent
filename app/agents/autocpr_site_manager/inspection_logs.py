@@ -13,6 +13,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import _storage
 from .incident_logs import _now_iso, _scrub
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -111,10 +112,7 @@ def build_inspection_entry(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def append_inspection_entry(payload: Dict[str, Any]) -> Dict[str, Any]:
     entry = build_inspection_entry(payload)
-    path = _log_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n")
+    _storage.append_line(_log_path(), entry)
     return entry
 
 
@@ -154,32 +152,30 @@ def patch_inspection_log(
     note: Optional[str] = None,
     created_by: str = "staff",
 ) -> Optional[Dict[str, Any]]:
-    entries = _read_all()
-    patched: Optional[Dict[str, Any]] = None
-    for entry in entries:
-        if entry.get("id") != log_id:
-            continue
-        if status:
-            if status not in ALLOWED_STATUSES:
-                raise ValueError(f"invalid status: {status}")
-            entry["status"] = status
-        if note:
-            notes = entry.setdefault("notes", [])
-            if isinstance(notes, list):
-                notes.append(
-                    {
-                        "at": _now_iso(),
-                        "text": _scrub(str(note)),
-                        "created_by": _scrub(created_by or "staff"),
-                    }
-                )
-        patched = _scrub(entry)
-        break
-    if patched is None:
-        return None
     path = _log_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("w", encoding="utf-8") as fh:
+    with _storage.file_lock(path):
+        entries = _read_all()
+        patched: Optional[Dict[str, Any]] = None
         for entry in entries:
-            fh.write(json.dumps(_scrub(entry), ensure_ascii=False, separators=(",", ":")) + "\n")
-    return patched
+            if entry.get("id") != log_id:
+                continue
+            if status:
+                if status not in ALLOWED_STATUSES:
+                    raise ValueError(f"invalid status: {status}")
+                entry["status"] = status
+            if note:
+                notes = entry.setdefault("notes", [])
+                if isinstance(notes, list):
+                    notes.append(
+                        {
+                            "at": _now_iso(),
+                            "text": _scrub(str(note)),
+                            "created_by": _scrub(created_by or "staff"),
+                        }
+                    )
+            patched = _scrub(entry)
+            break
+        if patched is None:
+            return None
+        _storage.rewrite_lines(path, (_scrub(entry) for entry in entries))
+        return patched

@@ -18,6 +18,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List
 
+from . import _storage
 from .incident_logs import _now_iso, _scrub
 from .onboarding_quiz import score_onboarding_attempt
 
@@ -75,10 +76,7 @@ def build_onboarding_attempt(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def append_onboarding_attempt(payload: Dict[str, Any]) -> Dict[str, Any]:
     entry = build_onboarding_attempt(payload)
-    path = _attempt_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n")
+    _storage.append_line(_attempt_path(), entry)
     return entry
 
 

@@ -6,10 +6,15 @@ deterministic local agent endpoint. No paid APIs, no secrets, no dashboard.
 """
 from __future__ import annotations
 
+import logging
+import os
+import threading
+import time
+from collections import deque
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-from fastapi import FastAPI, Header, HTTPException, Query
+from fastapi import FastAPI, Header, HTTPException, Query, Request
 from fastapi.responses import FileResponse, HTMLResponse
 from fastapi.staticfiles import StaticFiles
 
@@ -65,10 +70,74 @@ SITE_OPS_AGENT_HTML = ROOT / "app" / "web" / "site_ops_agent.html"
 STATIC_ROOT = ROOT / "app" / "web" / "static"
 VERSION = (ROOT / "VERSION").read_text(encoding="utf-8").strip()
 
+# --- Observability -----------------------------------------------------------
+# Structured-ish request logging so a real on-site incident is debuggable beyond
+# the single boot line. Level is env-tunable; default INFO. We log method, path,
+# status, and duration only — never request bodies (which can carry questions,
+# attachment descriptions, or a staff token).
+logging.basicConfig(
+    level=os.environ.get("ALLCPR_LOG_LEVEL", "INFO").upper(),
+    format="%(asctime)s %(levelname)s %(name)s %(message)s",
+)
+logger = logging.getLogger("allcpr.agent")
+
+# Optional Sentry error tracking — only if a DSN is set AND sentry_sdk is
+# installed. Kept fully optional so the default local/deterministic deploy needs
+# no extra dependency or secret.
+_SENTRY_DSN = os.environ.get("SENTRY_DSN", "").strip()
+if _SENTRY_DSN:
+    try:
+        import sentry_sdk
+
+        sentry_sdk.init(dsn=_SENTRY_DSN, traces_sample_rate=0.0)
+        logger.info("Sentry error tracking enabled")
+    except Exception as exc:  # pragma: no cover - depends on optional dep
+        logger.warning("Sentry DSN set but init failed: %s", exc)
+
+
+# --- Simple in-process rate limiter for the paid AI endpoint -----------------
+# /ai-summary calls the model (a billing credential), so an unauthenticated
+# flood is a cost/abuse risk. This is a per-client sliding window kept in memory
+# (correct for the single-process uvicorn deployment; swap for a shared store if
+# the app ever scales to multiple workers).
+_AI_RATE_MAX = int(os.environ.get("ALLCPR_AI_RATE_MAX", "20"))
+_AI_RATE_WINDOW = float(os.environ.get("ALLCPR_AI_RATE_WINDOW_SECONDS", "60"))
+_ai_rate_hits: dict[str, deque[float]] = {}
+_ai_rate_lock = threading.Lock()
+
+
+def _rate_limit_ok(client_key: str) -> bool:
+    """Return True if ``client_key`` is under the AI-summary rate limit."""
+    now = time.monotonic()
+    with _ai_rate_lock:
+        hits = _ai_rate_hits.setdefault(client_key, deque())
+        while hits and now - hits[0] > _AI_RATE_WINDOW:
+            hits.popleft()
+        if len(hits) >= _AI_RATE_MAX:
+            return False
+        hits.append(now)
+        return True
+
+
+def _staff_gate(token: str | None) -> None:
+    """Enforce the staff token on operational log reads/edits.
+
+    Policy: when staff access is configured (a PIN is set — always the case in
+    the Render deployment, see render.yaml), the incident / inspection /
+    readiness log lists, details, and edits require a valid staff token, matching
+    the onboarding-attempts management gate. When no PIN is configured (local dev
+    / tests) the tool stays in open mode. ``/health`` reports which mode is live.
+    """
+    if not staff_access.staff_access_configured():
+        return
+    if not staff_access.verify_token(token):
+        raise HTTPException(status_code=401, detail="staff access required")
+
+
 @asynccontextmanager
 async def _lifespan(_app: "FastAPI"):
     # One secret-free line so Render logs show which mode/model the app booted in.
-    print(ai_status_line(), flush=True)
+    logger.info(ai_status_line())
     yield
 
 
@@ -77,6 +146,26 @@ STATIC_ROOT.mkdir(parents=True, exist_ok=True)
 MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
 app.mount("/static/sop_media", StaticFiles(directory=str(MEDIA_ROOT)), name="sop_media")
 app.mount("/static", StaticFiles(directory=str(STATIC_ROOT)), name="static")
+
+
+@app.middleware("http")
+async def _log_requests(request: Request, call_next):
+    """Log one line per request: method, path, status, duration. No bodies."""
+    start = time.monotonic()
+    try:
+        response = await call_next(request)
+    except Exception:
+        logger.exception("%s %s -> unhandled error", request.method, request.url.path)
+        raise
+    elapsed_ms = (time.monotonic() - start) * 1000
+    logger.info(
+        "%s %s -> %s (%.1fms)",
+        request.method,
+        request.url.path,
+        response.status_code,
+        elapsed_ms,
+    )
+    return response
 
 
 def _agent_page() -> HTMLResponse:
@@ -89,12 +178,42 @@ def _agent_page() -> HTMLResponse:
     return HTMLResponse(SITE_OPS_AGENT_HTML.read_text(encoding="utf-8"))
 
 
+def _data_dir_writable() -> bool:
+    """Probe that the log data directory can actually be written to.
+
+    On Render the JSONL stores live on the mounted persistent disk; if the mount
+    is missing or read-only, writes fail silently at request time. This catches
+    that at the health endpoint instead.
+    """
+    from app.agents.autocpr_site_manager import incident_logs
+
+    data_dir = incident_logs._log_path().parent
+    try:
+        data_dir.mkdir(parents=True, exist_ok=True)
+        probe = data_dir / ".health_probe"
+        probe.write_text("ok", encoding="utf-8")
+        probe.unlink()
+        return True
+    except OSError:
+        return False
+
+
 @app.get("/health")
-def health() -> dict[str, str]:
+def health() -> dict:
+    """Readiness probe: version plus data-dir writability, AI mode, and whether
+    staff access is configured. ``status`` is ``degraded`` if logs can't persist.
+    """
+    data_ok = _data_dir_writable()
     return {
-        "status": "ok",
+        "status": "ok" if data_ok else "degraded",
         "product": "AllCPR Site Operations Agent",
         "version": VERSION,
+        "checks": {
+            "data_dir_writable": data_ok,
+            "ai_enabled": ai_enabled(),
+            "ai_status": ai_status_line(),
+            "staff_access_configured": staff_access.staff_access_configured(),
+        },
     }
 
 
@@ -153,14 +272,19 @@ def api_agent_site_manager_ask(req: AgentAskRequest) -> AgentAnswer:
 
 
 @app.post("/api/agents/autocpr-site-manager/ai-summary")
-def api_agent_site_manager_ai_summary(req: AgentAskRequest) -> dict:
+def api_agent_site_manager_ai_summary(req: AgentAskRequest, request: Request) -> dict:
     """Optional AI summary for a question already answered by ``/ask``.
 
     Runs the interpret/summarize layer and returns only the AI fields. Slower than
     ``/ask`` (it calls the model), so the client fetches it after rendering the
     deterministic answer. Returns ``ai_used: false`` if AI is off or the call
     fails — the client then keeps the instructions it already showed.
+
+    Rate-limited per client IP because this endpoint spends a paid model call.
     """
+    client_key = request.client.host if request.client else "unknown"
+    if not _rate_limit_ok(client_key):
+        raise HTTPException(status_code=429, detail="too many AI summary requests; slow down")
     payload = ai_summary_payload(
         req.question, req.context, staff_access_token=req.staff_access_token
     )
@@ -180,12 +304,20 @@ def api_create_incident_log(req: AgentAskRequest) -> dict:
 
 
 @app.get("/api/incident-logs")
-def api_list_incident_logs(limit: int = Query(default=50, ge=1, le=200)) -> list[dict]:
+def api_list_incident_logs(
+    limit: int = Query(default=50, ge=1, le=200),
+    x_staff_access_token: str | None = Header(default=None),
+) -> list[dict]:
+    _staff_gate(x_staff_access_token)
     return list_logs(limit)
 
 
 @app.get("/api/incident-logs/{log_id}")
-def api_get_incident_log(log_id: str) -> dict:
+def api_get_incident_log(
+    log_id: str,
+    x_staff_access_token: str | None = Header(default=None),
+) -> dict:
+    _staff_gate(x_staff_access_token)
     entry = get_log(log_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="incident log not found")
@@ -193,7 +325,12 @@ def api_get_incident_log(log_id: str) -> dict:
 
 
 @app.patch("/api/incident-logs/{log_id}")
-def api_patch_incident_log(log_id: str, patch: IncidentLogPatch) -> dict:
+def api_patch_incident_log(
+    log_id: str,
+    patch: IncidentLogPatch,
+    x_staff_access_token: str | None = Header(default=None),
+) -> dict:
+    _staff_gate(x_staff_access_token)
     try:
         entry = patch_log(
             log_id,
@@ -216,7 +353,11 @@ def api_create_inspection_log(req: InspectionLogRequest) -> dict:
 
 
 @app.get("/api/inspection-logs")
-def api_list_inspection_logs(limit: int = Query(default=50, ge=1, le=200)) -> list[dict]:
+def api_list_inspection_logs(
+    limit: int = Query(default=50, ge=1, le=200),
+    x_staff_access_token: str | None = Header(default=None),
+) -> list[dict]:
+    _staff_gate(x_staff_access_token)
     return list_inspection_logs(limit)
 
 
@@ -229,7 +370,11 @@ def api_create_student_check(req: StudentSiteCheckRequest) -> dict:
 
 
 @app.get("/api/student-site-checks")
-def api_list_student_checks(limit: int = Query(default=50, ge=1, le=200)) -> list[dict]:
+def api_list_student_checks(
+    limit: int = Query(default=50, ge=1, le=200),
+    x_staff_access_token: str | None = Header(default=None),
+) -> list[dict]:
+    _staff_gate(x_staff_access_token)
     return list_student_checks(limit)
 
 
@@ -245,7 +390,11 @@ def api_inspection_reference(lang: str = Query(default="en")) -> list[dict]:
 
 
 @app.get("/api/inspection-logs/{log_id}")
-def api_get_inspection_log(log_id: str) -> dict:
+def api_get_inspection_log(
+    log_id: str,
+    x_staff_access_token: str | None = Header(default=None),
+) -> dict:
+    _staff_gate(x_staff_access_token)
     entry = get_inspection_log(log_id)
     if entry is None:
         raise HTTPException(status_code=404, detail="inspection log not found")
@@ -253,7 +402,12 @@ def api_get_inspection_log(log_id: str) -> dict:
 
 
 @app.patch("/api/inspection-logs/{log_id}")
-def api_patch_inspection_log(log_id: str, patch: InspectionLogPatch) -> dict:
+def api_patch_inspection_log(
+    log_id: str,
+    patch: InspectionLogPatch,
+    x_staff_access_token: str | None = Header(default=None),
+) -> dict:
+    _staff_gate(x_staff_access_token)
     try:
         entry = patch_inspection_log(
             log_id,

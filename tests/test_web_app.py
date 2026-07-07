@@ -7,6 +7,24 @@ from fastapi.testclient import TestClient
 import web_app
 
 
+def _ui_assets(client) -> str:
+    """The UI's externalized CSS + JS (served from /static).
+
+    The markup, styles, and behavior used to live in one inline document; they
+    are now split into /static/site_ops_agent.{css,js}. These helpers re-join the
+    served page with its assets so the existing content assertions keep checking
+    the whole UI regardless of where each part physically lives.
+    """
+    css = client.get("/static/site_ops_agent.css").text
+    js = client.get("/static/site_ops_agent.js").text
+    return css + "\n" + js
+
+
+def _ui_document(path: str = "/agent") -> str:
+    client = TestClient(web_app.app)
+    return client.get(path).text + "\n" + _ui_assets(client)
+
+
 @pytest.fixture(autouse=True)
 def isolated_incident_log(monkeypatch, tmp_path):
     monkeypatch.setenv("ALLCPR_INCIDENT_LOG_PATH", str(tmp_path / "incident_logs.jsonl"))
@@ -126,7 +144,7 @@ def test_root_and_agent_serve_bilingual_ui():
     for path in ("/", "/agent"):
         resp = client.get(path)
         assert resp.status_code == 200
-        body = resp.text
+        body = resp.text + "\n" + _ui_assets(client)
         # The language switch was removed; the UI still ships both languages
         # (English chrome + Chinese copy strings) and adapts answers to the query.
         assert "Get guidance" in body       # English CTA
@@ -152,7 +170,7 @@ def test_root_and_agent_serve_bilingual_ui():
 
 def test_ui_has_staff_access_unlock_controls():
     client = TestClient(web_app.app)
-    body = client.get("/agent").text
+    body = _ui_document()
     # Staff-access control, PIN form, and bilingual copy keys present.
     assert 'id="staff-access"' in body
     assert 'id="sa-toggle"' in body
@@ -166,7 +184,7 @@ def test_ui_has_staff_access_unlock_controls():
 
 def test_ui_has_guided_inspection_workflow():
     client = TestClient(web_app.app)
-    body = client.get("/agent").text
+    body = _ui_document()
     # Entry point + bilingual label
     assert 'id="start-inspection"' in body
     assert "Start Inspection" in body
@@ -214,7 +232,7 @@ def test_inspection_reference_endpoint_returns_placement_diagram():
 
 def test_ui_guided_inspection_shows_reference_image():
     client = TestClient(web_app.app)
-    body = client.get("/agent").text
+    body = _ui_document()
     assert 'id="insp-reference"' in body
     assert "/api/inspection-reference" in body
     assert "loadInspectionReference" in body
@@ -225,7 +243,7 @@ def test_ui_decision_tree_default_routing_keys_are_defined():
     """The sub-issue default-open map must reference real pill keys and labels,
     so a routed narrow query opens an existing panel (no undefined keys)."""
     client = TestClient(web_app.app)
-    body = client.get("/agent").text
+    body = _ui_document()
     assert "SUB_DEFAULT" in body
     assert "issue_subtype" in body
     # every panel key the router can default-open must exist as a pill key
@@ -295,7 +313,10 @@ def test_logs_never_store_raw_passcodes_even_when_unlocked(monkeypatch):
             "staff_access_token": token,
         },
     )
-    log = client.get("/api/incident-logs").json()[0]
+    # Log reads are staff-gated once a PIN is configured, so send the token.
+    log = client.get(
+        "/api/incident-logs", headers={"X-Staff-Access-Token": token}
+    ).json()[0]
     blob = str(log)
     # No raw codes / Wi-Fi password anywhere in the persisted log entry.
     for secret in ("2745", "224466", "6285", "DoBeUSA", "DoBesince2016"):
@@ -651,7 +672,7 @@ def test_onboarding_review_does_not_leak_answer_key_pin_or_passcodes(monkeypatch
 
 def test_ui_has_onboarding_test_workflow():
     client = TestClient(web_app.app)
-    body = client.get("/agent").text
+    body = _ui_document()
     # Entry point near Start Inspection + bilingual label
     assert 'id="start-onboarding"' in body
     assert "Onboarding Test" in body
@@ -674,7 +695,7 @@ def test_ui_has_onboarding_test_workflow():
 
 def test_ui_has_staff_gated_manager_review_panel():
     client = TestClient(web_app.app)
-    body = client.get("/agent").text
+    body = _ui_document()
     # Panel present + bilingual title
     assert 'id="mgr-review"' in body
     assert "Manager Review" in body
@@ -690,7 +711,7 @@ def test_ui_has_staff_gated_manager_review_panel():
 
 
 def test_ui_redesign_hero_and_first_time_hint():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     assert "Site Operations Assistant" in body
     assert "Get the next action for site problems, inspections, and staff readiness." in body
     # first-time hint, en + zh
@@ -699,7 +720,7 @@ def test_ui_redesign_hero_and_first_time_hint():
 
 
 def test_ui_shows_six_common_incident_tiles():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     for tile in ("Door locked", "Power outage", "Internet down", "Smart Manikin issue",
                  "Student/check-in issue", "Incident report"):
         assert tile in body
@@ -708,7 +729,7 @@ def test_ui_shows_six_common_incident_tiles():
 
 
 def test_ui_site_tools_row_holds_inspection_and_onboarding():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     assert 'class="site-tools"' in body
     assert 'class="tools-grid"' in body
     assert "Site Tools" in body and "现场工具" in body
@@ -717,7 +738,7 @@ def test_ui_site_tools_row_holds_inspection_and_onboarding():
 
 
 def test_ui_activity_drawer_closed_by_default():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     # entry point + drawer, closed by default
     assert 'id="activity-btn"' in body
     assert 'id="activity-drawer" hidden' in body
@@ -730,7 +751,7 @@ def test_ui_activity_drawer_closed_by_default():
 
 
 def test_ui_answer_card_collapses_supporting_details_by_default():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     # calm card shell is kept, with the main operational answer visible first.
     assert 'class="ans-card"' in body
     assert 'class="ac-now"' in body
@@ -763,7 +784,7 @@ def test_ui_answer_card_collapses_supporting_details_by_default():
 
 
 def test_ui_initial_html_has_no_passcodes_or_answer_key():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     for secret in ("2745", "224466", "6285", "DoBeUSA", "DoBesince2016"):
         assert secret not in body
     assert "correct_answer" not in body
@@ -794,7 +815,7 @@ def _quick_slice(body: str) -> str:
 
 
 def test_ui_inspection_mode_picker_exists():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     for s in ("Choose check type", "选择检查类型",
               "Full Site Inspection", "完整分点巡检",
               "Quick Class Readiness Check", "快速上课检查"):
@@ -805,7 +826,7 @@ def test_ui_inspection_mode_picker_exists():
 
 
 def test_ui_full_inspection_still_has_staff_sections():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     for s in ("Before photos", "Weekly Site Check Report", "Upload materials",
               "Do not dismantle or repair",
               "Table / Station Pre-check", "桌面 / 训练站预检查"):
@@ -813,7 +834,7 @@ def test_ui_full_inspection_still_has_staff_sections():
 
 
 def test_ui_table_precheck_items_present():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     for item in ("iPad present", "AED Training Pads present", "Pocket Mask present",
                  "BVM / Bag-Valve-Mask present", "Disinfecting wipes present",
                  "Smart Manikin connected to power", "standard placement"):
@@ -824,7 +845,7 @@ def test_ui_table_precheck_items_present():
 
 
 def test_ui_quick_check_exists():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     for s in ("Quick Class Readiness Check", "快速上课检查",
               "Report visible problems only", "只报告可见问题",
               "Submit Quick Report", "提交快速报告"):
@@ -832,7 +853,7 @@ def test_ui_quick_check_exists():
 
 
 def test_ui_activity_log_includes_readiness_checks_in_purple():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     # The activity log merges quick readiness checks + staff inspections in too.
     assert "/api/student-site-checks?limit=50" in body
     assert "/api/inspection-logs?limit=50" in body
@@ -846,7 +867,7 @@ def test_ui_activity_log_includes_readiness_checks_in_purple():
 
 
 def test_ui_has_sop_knowledge_base_and_ai_summary_labels():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     # AI-assisted summary card (EN + ZH) and the deterministic SOP knowledge-base
     # fallback card (EN + ZH) must both be wired into the UI.
     for s in ("AI-assisted summary · SOP-backed", "AI 辅助整理 · SOP 来源支持",
@@ -862,7 +883,7 @@ def test_ui_has_sop_knowledge_base_and_ai_summary_labels():
 
 
 def test_ui_quick_check_modal_has_no_staff_only_content():
-    body = TestClient(web_app.app).get("/agent").text
+    body = _ui_document()
     quick = _quick_slice(body)
     # sanity: it really is the quick modal
     assert 'data-i18n="quickTitle"' in quick
@@ -1226,14 +1247,15 @@ def test_ai_metadata_patched_onto_log_without_secrets(monkeypatch):
         _ASK, json={"question": "no power help", "staff_access_token": token}
     ).json()
     log_id = ask["incident_log_id"]
-    pending_log = client.get("/api/incident-logs").json()[0]
+    _staff_hdr = {"X-Staff-Access-Token": token}
+    pending_log = client.get("/api/incident-logs", headers=_staff_hdr).json()[0]
     assert pending_log["ai_pending"] is True
     assert pending_log["ai_used"] is False
     # 2) async summary patches the safe metadata onto that same log
     client.post(_AI_SUMMARY, json={"question": "no power help",
                                    "context": {"incident_log_id": log_id},
                                    "staff_access_token": token})
-    log = client.get("/api/incident-logs").json()[0]
+    log = client.get("/api/incident-logs", headers=_staff_hdr).json()[0]
     assert log["ai_used"] is True
     assert log["ai_stage"] == "both"
     assert log["ai_scenario_hint"] == "electricity_outage"
@@ -1242,3 +1264,61 @@ def test_ai_metadata_patched_onto_log_without_secrets(monkeypatch):
     assert "Check scope" not in blob            # ai_summary text not logged
     assert "test-key-not-real" not in blob
     assert ai.INTENT_TAG not in blob
+
+
+# --- New hardening behaviors: staff-gated log reads, AI rate limit, health ---
+
+def test_incident_logs_open_when_staff_access_unconfigured(monkeypatch):
+    # No PIN configured -> open mode (local/dev): reads are allowed without a token.
+    monkeypatch.delenv("ALLCPR_STAFF_ACCESS_PIN", raising=False)
+    client = TestClient(web_app.app)
+    resp = client.get("/api/incident-logs")
+    assert resp.status_code == 200
+    assert isinstance(resp.json(), list)
+
+
+def test_incident_logs_gated_when_staff_access_configured(monkeypatch):
+    # PIN configured -> log reads/edits require a valid staff token.
+    token = _staff_token_with_env(monkeypatch, client := TestClient(web_app.app))
+    assert client.get("/api/incident-logs").status_code == 401
+    assert client.get(
+        "/api/incident-logs", headers={"X-Staff-Access-Token": "bogus"}
+    ).status_code == 401
+    assert client.get(
+        "/api/incident-logs", headers={"X-Staff-Access-Token": token}
+    ).status_code == 200
+
+
+def test_inspection_and_readiness_lists_gated_when_configured(monkeypatch):
+    token = _staff_token_with_env(monkeypatch, client := TestClient(web_app.app))
+    for path in ("/api/inspection-logs", "/api/student-site-checks"):
+        assert client.get(path).status_code == 401
+        assert client.get(
+            path, headers={"X-Staff-Access-Token": token}
+        ).status_code == 200
+
+
+def test_ai_summary_rate_limited(monkeypatch):
+    _enable_ai(monkeypatch)
+    monkeypatch.setattr(web_app, "_AI_RATE_MAX", 3)
+    monkeypatch.setattr(web_app, "_AI_RATE_WINDOW", 60.0)
+    monkeypatch.setattr(web_app, "_ai_rate_hits", {})
+    monkeypatch.setattr(ai, "_complete", _fake_complete(
+        intent={"normalized_question": "x", "scenario_hint": "electricity_outage", "confidence": "low"},
+        summary={"short_title": "t", "plain_summary": "s", "top_3_steps": [], "clarifying_question": ""},
+    ))
+    client = TestClient(web_app.app)
+    body = {"question": "no power"}
+    for _ in range(3):
+        assert client.post(_AI_SUMMARY, json=body).status_code == 200
+    assert client.post(_AI_SUMMARY, json=body).status_code == 429
+
+
+def test_health_reports_checks(monkeypatch):
+    client = TestClient(web_app.app)
+    payload = client.get("/health").json()
+    assert payload["status"] == "ok"
+    checks = payload["checks"]
+    assert checks["data_dir_writable"] is True
+    assert "ai_enabled" in checks
+    assert "staff_access_configured" in checks

@@ -16,15 +16,34 @@ services:
   - type: web
     name: allcpr-agent
     runtime: python
-    plan: free
+    # 'starter' (not 'free') because the JSONL logs below live on a persistent
+    # disk, and Render only allows mounting disks on paid instance types. On the
+    # free tier the filesystem is ephemeral, so every redeploy/restart wipes the
+    # incident, onboarding, inspection, and readiness records.
+    plan: starter
     buildCommand: pip install -r requirements.txt
     startCommand: uvicorn web_app:app --host 0.0.0.0 --port $PORT
     healthCheckPath: /health
     autoDeploy: true
+    # Persistent disk for the local JSONL log stores. Survives deploys/restarts.
+    # The four ALLCPR_*_LOG_PATH env vars below point every store at this mount.
+    disk:
+      name: allcpr-data
+      mountPath: /var/data
+      sizeGB: 1
     envVars:
       # Match the locally tested interpreter.
       - key: PYTHON_VERSION
         value: "3.12.6"
+      # --- Durable storage: keep every JSONL store on the persistent disk ---
+      - key: ALLCPR_INCIDENT_LOG_PATH
+        value: "/var/data/incident_logs.jsonl"
+      - key: ALLCPR_ONBOARDING_ATTEMPT_PATH
+        value: "/var/data/onboarding_attempts.jsonl"
+      - key: ALLCPR_INSPECTION_LOG_PATH
+        value: "/var/data/inspection_logs.jsonl"
+      - key: ALLCPR_STUDENT_CHECK_LOG_PATH
+        value: "/var/data/student_site_checks.jsonl"
       # Staff-access unlock PIN for revealing redacted internal passcodes.
       # NOTE: committed in plaintext by request (internal tool, accepted low risk
       # for now). Planned to move to phone/SMS verification later; when that lands,

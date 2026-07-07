@@ -17,6 +17,7 @@ import uuid
 from pathlib import Path
 from typing import Any, Dict, List, Optional
 
+from . import _storage
 from .incident_logs import _now_iso, _scrub
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
@@ -62,10 +63,7 @@ def build_student_check_entry(payload: Dict[str, Any]) -> Dict[str, Any]:
 
 def append_student_check(payload: Dict[str, Any]) -> Dict[str, Any]:
     entry = build_student_check_entry(payload)
-    path = _log_path()
-    path.parent.mkdir(parents=True, exist_ok=True)
-    with path.open("a", encoding="utf-8") as fh:
-        fh.write(json.dumps(entry, ensure_ascii=False, separators=(",", ":")) + "\n")
+    _storage.append_line(_log_path(), entry)
     return entry
 
 
