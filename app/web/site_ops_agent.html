@@ -1150,7 +1150,7 @@
       </div>
       <p class="onb-passline">
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h9"/></svg>
-        <span data-i18n="onboardingPassScore">Pass mark 16/20. Missing any critical safety or documentation rule fails the test automatically.</span>
+        <span data-i18n="onboardingPassScore">Pass mark 36/40. Missing any critical safety or documentation rule fails the test automatically.</span>
       </p>
       <p class="insp-note-row" data-i18n="onboardingLangNote">Answer in the language shown. You can switch language any time with the toggle above.</p>
       <div class="insp-foot">
@@ -1158,7 +1158,7 @@
         <button type="button" class="sa-btn primary" id="onb-begin" data-i18n="onboardingStart">Start Test</button>
       </div>
     </div>
-    <!-- Step 1: the 20 questions -->
+    <!-- Step 1: the 40 questions -->
     <div class="onb-quiz" id="onb-quiz" hidden>
       <div class="insp-flow-head">
         <h2 data-i18n="onboardingTitle">Smart Manikin Onboarding Test</h2>
@@ -1496,14 +1496,14 @@ const COPY = {
     onboardingStaffRequired:'Enter the staff name to start.',
     onboardingProgress:'Answered',
     onboardingCritical:'Critical',
-    onboardingPassScore:'Pass mark 16/20. Missing any critical safety or documentation rule fails the test automatically.',
+    onboardingPassScore:'Pass mark 36/40. Missing any critical safety or documentation rule fails the test automatically.',
     onboardingResultTitle:'Test result',
     onboardingScore:'Score',
     onboardingPassed:'Passed', onboardingFailed:'Failed',
     onboardingCriticalFailed:'Failed due to critical miss',
     onboardingMissed:'Missed questions', onboardingCriticalMisses:'Critical misses',
     onboardingResultPassed:'Passed. This staff member understands the core site inspection workflow. They may continue with supervised site work.',
-    onboardingResultFailedScore:'Failed. Score is below 16/20. Review the SOP and retake before managing a site alone.',
+    onboardingResultFailedScore:'Failed. Score is below 36/40. Review the SOP and retake before managing a site alone.',
     onboardingResultFailedCritical:'Failed due to critical miss. Even with a high score, this staff member missed a required safety or documentation rule. Review the SOP and retake before managing a site alone.',
     onboardingRetake:'Review the SOP and retake before managing a site alone.',
     onboardingRetakeBtn:'Retake test', onboardingDone:'Close',
@@ -1788,14 +1788,14 @@ const COPY = {
     onboardingStaffRequired:'请填写员工姓名后开始。',
     onboardingProgress:'已答',
     onboardingCritical:'关键',
-    onboardingPassScore:'通过线 16/20。漏答任一关键安全或记录规则将自动判为未通过。',
+    onboardingPassScore:'通过线 36/40。漏答任一关键安全或记录规则将自动判为未通过。',
     onboardingResultTitle:'测试结果',
     onboardingScore:'分数',
     onboardingPassed:'通过', onboardingFailed:'未通过',
     onboardingCriticalFailed:'因关键项错误未通过',
     onboardingMissed:'答错题目', onboardingCriticalMisses:'关键错误',
     onboardingResultPassed:'通过。该员工已掌握核心分点巡检流程，可以在有监督的情况下继续现场工作。',
-    onboardingResultFailedScore:'未通过。分数低于 16/20。请复习 SOP 后重新测试，通过前不要独立管理分点。',
+    onboardingResultFailedScore:'未通过。分数低于 36/40。请复习 SOP 后重新测试，通过前不要独立管理分点。',
     onboardingResultFailedCritical:'因关键项错误未通过。即使分数较高，该员工仍漏掉了必答的安全或记录规则。请复习 SOP 后重新测试，通过前不要独立管理分点。',
     onboardingRetake:'请复习 SOP 后重新测试，通过前不要独立管理分点。',
     onboardingRetakeBtn:'重新测试', onboardingDone:'关闭',
@@ -3334,7 +3334,7 @@ async function submitQuickCheck(){
 })();
 
 /* ---------- onboarding certification test ----------
-   Fetches 20 questions from /api/onboarding-quiz (the answer key stays on the
+   Fetches 40 questions from /api/onboarding-quiz (the answer key stays on the
    server) and POSTs answers to /api/onboarding-attempts. The server scores and
    decides pass/fail; the browser only displays the returned result. No image
    bytes or local paths are ever sent. */

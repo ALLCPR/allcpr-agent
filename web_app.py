@@ -269,7 +269,7 @@ def api_patch_inspection_log(log_id: str, patch: InspectionLogPatch) -> dict:
 
 @app.get("/api/onboarding-quiz")
 def api_onboarding_quiz() -> dict:
-    """Return the 20 onboarding questions for the browser — without the answer
+    """Return the 40 onboarding questions for the browser — without the answer
     key. Scoring is server-side (POST /api/onboarding-attempts)."""
     return {
         "total": TOTAL_QUESTIONS,

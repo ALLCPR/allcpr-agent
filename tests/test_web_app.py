@@ -459,14 +459,14 @@ def _passing_answers(**overrides):
     return answers
 
 
-def test_onboarding_quiz_endpoint_returns_20_questions_without_answer_key():
+def test_onboarding_quiz_endpoint_returns_40_questions_without_answer_key():
     client = TestClient(web_app.app)
     resp = client.get("/api/onboarding-quiz")
     assert resp.status_code == 200
     data = resp.json()
-    assert data["total"] == 20
-    assert data["passing_score"] == 16
-    assert len(data["questions"]) == 20
+    assert data["total"] == 40
+    assert data["passing_score"] == 36
+    assert len(data["questions"]) == 40
     for q in data["questions"]:
         assert "correct_answer" not in q  # answer key must not leak to the browser
         assert "explanation_en" not in q
@@ -489,9 +489,9 @@ def test_onboarding_attempt_create_and_list(monkeypatch):
     assert resp.status_code == 200
     entry = resp.json()
     assert entry["log_type"] == "onboarding_attempt"
-    assert entry["score"] == 20
-    assert entry["total"] == 20
-    assert entry["passing_score"] == 16
+    assert entry["score"] == 40
+    assert entry["total"] == 40
+    assert entry["passing_score"] == 36
     assert entry["passed"] is True
     assert entry["status"] == "passed"
     assert entry["critical_misses"] == []
@@ -511,14 +511,14 @@ def test_onboarding_attempt_create_and_list(monkeypatch):
 
 def test_onboarding_attempt_below_threshold_fails_by_score():
     client = TestClient(web_app.app)
-    # miss 5 non-critical questions -> 15/20, no critical misses
+    # miss 5 non-critical questions -> 35/40, no critical misses
     wrong = {"q1": "Z", "q3": "Z", "q5": "Z", "q6": "Z", "q7": "Z"}
     resp = client.post(
         "/api/onboarding-attempts",
         json={"staff": "Sam", "language": "en", "answers": _passing_answers(**wrong)},
     )
     entry = resp.json()
-    assert entry["score"] == 15
+    assert entry["score"] == 35
     assert entry["passed"] is False
     assert entry["status"] == "failed_score"
     assert entry["critical_misses"] == []
@@ -526,13 +526,13 @@ def test_onboarding_attempt_below_threshold_fails_by_score():
 
 def test_onboarding_attempt_critical_miss_auto_fails_via_api():
     client = TestClient(web_app.app)
-    # 19 correct but miss q2 (critical: before photos before cleaning)
+    # 39 correct but miss q2 (critical: before photos before cleaning)
     resp = client.post(
         "/api/onboarding-attempts",
         json={"staff": "Robin", "language": "en", "answers": _passing_answers(q2="A")},
     )
     entry = resp.json()
-    assert entry["score"] == 19
+    assert entry["score"] == 39
     assert entry["passed"] is False
     assert entry["status"] == "failed_critical"
     assert entry["critical_misses"][0]["id"] == "q2"
@@ -633,7 +633,7 @@ def test_ui_has_onboarding_test_workflow():
     assert "Failed due to critical miss" in body
     assert body.count("onboardingCriticalMisses:") >= 2
     assert body.count("onboardingPassed:") >= 2
-    assert "16/20" in body
+    assert "36/40" in body
     # Must not use fine / penalty / scary wording (en + zh), like the inspection copy
     for banned in ("fine", "penalty", "罚款", "扣款"):
         assert banned not in body

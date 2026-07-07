@@ -1,10 +1,14 @@
 """Smart Manikin Site Representative onboarding certification quiz.
 
-Operational-readiness test (not a school quiz): 20 questions drawn only from the
+Operational-readiness test (not a school quiz): 40 questions drawn only from the
 official Smart Manikin Site Representative Inspection SOP and the operational
 rules already encoded in this repo (see ``sop.md``,
 ``smart_manikin_site_inspection_sop.json`` and the guided-inspection copy in
 ``app/web/site_ops_agent.html``).
+
+The bar is deliberately high: these representatives care for real, unattended
+sites, so the passing score is 36/40 (90%) and the test leans on scenario
+questions with plausible distractors rather than simple recall.
 
 The correct answers, explanations and critical-concept flags live here on the
 server. ``public_questions()`` returns a copy with the answer key stripped so the
@@ -12,17 +16,18 @@ frontend can render the test without leaking it. ``score_onboarding_attempt()`` 
 the single source of truth for pass/fail — the frontend never decides.
 
 Rules:
-* total = 20, passing score = 16
-* five questions are ``critical``: missing any one is an automatic fail even at a
+* total = 40, passing score = 36
+* seven questions are ``critical``: missing any one is an automatic fail even at a
   passing score (before-photos-first, no staged photos, safety hazards, reporting
-  unresolved issues, and no unauthorized repair).
+  unresolved issues, no unauthorized equipment repair, no unauthorized electrical/
+  network repair, and real & complete records).
 """
 from __future__ import annotations
 
 from typing import Any, Dict, List
 
-TOTAL_QUESTIONS = 20
-PASSING_SCORE = 16
+TOTAL_QUESTIONS = 40
+PASSING_SCORE = 36
 
 # Keys that must never be exposed to the browser via /api/onboarding-quiz.
 _ANSWER_KEY_FIELDS = ("correct_answer", "explanation_en", "explanation_zh")
@@ -494,6 +499,498 @@ ONBOARDING_QUESTIONS: List[Dict[str, Any]] = [
         "care, equipment/power/supplies check, after photos, report, and upload.",
         "explanation_zh": "正确流程是先拍巡检前照片，再维护现场、检查设备/电源/用品，"
         "最后拍巡检后照片、填表并上传。",
+    },
+    {
+        "id": "q21",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "Weekly is the baseline. When should a site be inspected MORE "
+        "often than once per week?",
+        "prompt_zh": "每周一次是基准。什么情况下需要比每周一次更频繁地巡检？",
+        "options_en": [
+            "A. Never — weekly is always enough",
+            "B. When ALLCPR notifies you, students complain, or there is a site "
+            "abnormality",
+            "C. Only during public holidays",
+            "D. Only when you happen to have spare time",
+        ],
+        "options_zh": [
+            "A. 永远不用 —— 每周一次总是足够",
+            "B. 当 ALLCPR 通知、学生投诉，或分点出现异常时",
+            "C. 只有公共假期时",
+            "D. 只有你刚好有空时",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Increase frequency if ALLCPR notifies you, students "
+        "complain, or there is a site abnormality.",
+        "explanation_zh": "当 ALLCPR 通知、学生投诉或分点出现异常时，应提高巡检频率。",
+    },
+    {
+        "id": "q22",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "When taking after photos, what matters about the camera angles?",
+        "prompt_zh": "拍巡检后照片时，拍摄角度有什么要求？",
+        "options_en": [
+            "A. Any angle is fine",
+            "B. Keep the angles as consistent as possible with the before photos",
+            "C. Only photograph the Smart Manikin",
+            "D. Zoom in as close as possible on one item",
+        ],
+        "options_zh": [
+            "A. 任何角度都可以",
+            "B. 尽量与巡检前照片的角度保持一致",
+            "C. 只拍 Smart Manikin",
+            "D. 尽量贴近拍某一件物品",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "After-photo angles should stay as consistent as possible "
+        "with the before photos so the two can be compared.",
+        "explanation_zh": "巡检后照片的角度应尽量与巡检前照片一致，方便前后对比。",
+    },
+    {
+        "id": "q23",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "When is the Bag-Valve Mask (BVM) used at a station?",
+        "prompt_zh": "站点上的球囊面罩（BVM）在什么情况下使用？",
+        "options_en": [
+            "A. Always, instead of the Pocket Mask",
+            "B. It is optional — use it when mask adaptors are unavailable",
+            "C. Never, under any circumstance",
+            "D. Only together with the AED pads",
+        ],
+        "options_zh": [
+            "A. 一直用，取代 Pocket Mask",
+            "B. 可选 —— 当 mask adaptors 不可用时使用",
+            "C. 任何情况下都不用",
+            "D. 只和 AED pads 一起用",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "The BVM is optional; use it when mask adaptors are "
+        "unavailable.",
+        "explanation_zh": "BVM 为可选设备；当 mask adaptors 不可用时使用。",
+    },
+    {
+        "id": "q24",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "Which of these are consumables that should be kept stocked at "
+        "the site?",
+        "prompt_zh": "以下哪些是分点应保持充足的耗材？",
+        "options_en": [
+            "A. Disinfecting wipes",
+            "B. Disposable gloves",
+            "C. Mask adaptors",
+            "D. All of the above",
+        ],
+        "options_zh": [
+            "A. 消毒湿巾",
+            "B. 一次性手套",
+            "C. Mask adaptors",
+            "D. 以上全部",
+        ],
+        "correct_answer": "D",
+        "explanation_en": "Wipes, disposable gloves, and mask adaptors are all "
+        "consumables that must be stocked.",
+        "explanation_zh": "湿巾、一次性手套和 mask adaptors 都是需要保持充足的耗材。",
+    },
+    {
+        "id": "q25",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "During a running course, how should the Smart Manikin be "
+        "powered?",
+        "prompt_zh": "课程进行期间，Smart Manikin 的供电应如何处理？",
+        "options_en": [
+            "A. Unplugged to save power",
+            "B. Kept plugged in throughout the course",
+            "C. Plugged in only when the battery is low",
+            "D. Turned off between students",
+        ],
+        "options_zh": [
+            "A. 拔掉电源省电",
+            "B. 全程保持插电",
+            "C. 只有电量低时才插电",
+            "D. 学生之间关机",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Keep the Smart Manikin plugged in throughout the course.",
+        "explanation_zh": "全程保持 Smart Manikin 插电。",
+    },
+    {
+        "id": "q26",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "Where and when should inspection materials be uploaded?",
+        "prompt_zh": "巡检资料应上传到哪里、什么时候上传？",
+        "options_en": [
+            "A. Anywhere convenient, within a month",
+            "B. To the corresponding per-site Google Drive folder, recommended the "
+            "same day after inspection",
+            "C. Emailed to yourself only",
+            "D. Only if issues were found",
+        ],
+        "options_zh": [
+            "A. 随便存哪里，一个月内即可",
+            "B. 上传到对应分点的 Google Drive 文件夹，建议巡检当天完成",
+            "C. 只发邮件给自己",
+            "D. 只有发现问题时才上传",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Upload to the corresponding per-site Google Drive folder, "
+        "recommended the same day after inspection.",
+        "explanation_zh": "上传到对应分点的 Google Drive 文件夹，建议巡检当天完成。",
+    },
+    {
+        "id": "q27",
+        "type": "true_false",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "The app manages the Google Drive folders for you, so you never "
+        "need to confirm which folder is correct.",
+        "prompt_zh": "App 会替你管理 Google Drive 文件夹，所以你永远不需要确认上传到哪个文件夹。",
+        "options_en": ["A. True", "B. False"],
+        "options_zh": ["A. 对", "B. 错"],
+        "correct_answer": "B",
+        "explanation_en": "The app only records that upload was completed; it does not "
+        "manage Google Drive. Confirm the correct per-site folder with staff.",
+        "explanation_zh": "App 只记录“已上传”，并不管理 Google Drive。请与员工确认正确的分点文件夹。",
+    },
+    {
+        "id": "q28",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "What must the Weekly Site Check Report header include?",
+        "prompt_zh": "每周分点巡检表的表头必须包含什么？",
+        "options_en": [
+            "A. Only the inspection date",
+            "B. Site name, site address, inspector/ICPIS name, inspection date, and "
+            "inspection time",
+            "C. Just your own name",
+            "D. Nothing specific is required",
+        ],
+        "options_zh": [
+            "A. 只要巡检日期",
+            "B. 分点名称、分点地址、巡检人/ICPIS 姓名、巡检日期和巡检时间",
+            "C. 只要你的名字",
+            "D. 没有特定要求",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "The report header includes site name, site address, "
+        "inspector/ICPIS name, inspection date, and inspection time.",
+        "explanation_zh": "表头包含分点名称、地址、巡检人/ICPIS 姓名、巡检日期与巡检时间。",
+    },
+    {
+        "id": "q29",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "How are issues classified in the Weekly Site Check Report?",
+        "prompt_zh": "每周分点巡检表中，问题是如何分类的？",
+        "options_en": [
+            "A. Big issue or small issue only",
+            "B. No issue / minor issue / urgent issue — with description, action "
+            "taken, and whether ALLCPR support is needed",
+            "C. Only 'fixed' or 'not fixed'",
+            "D. Good or bad",
+        ],
+        "options_zh": [
+            "A. 只分大问题或小问题",
+            "B. 无问题 / 轻微问题 / 紧急问题 —— 并附说明、已采取的处理，以及是否需要 ALLCPR 支持",
+            "C. 只分“已修复”或“未修复”",
+            "D. 好或坏",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Issues are logged as no/minor/urgent, with a description, "
+        "the action taken, and whether ALLCPR support is needed.",
+        "explanation_zh": "问题记录为无/轻微/紧急，并附说明、已采取的处理，以及是否需要 ALLCPR 支持。",
+    },
+    {
+        "id": "q30",
+        "type": "multiple_choice",
+        "critical": True,
+        "critical_concept": "no unauthorized electrical/network repair",
+        "prompt_en": "A wall outlet near the Smart Manikin is loose and sparks "
+        "slightly. What should you do?",
+        "prompt_zh": "Smart Manikin 附近的墙上插座松动并有轻微火花，你该怎么做？",
+        "options_en": [
+            "A. Tighten or rewire the outlet yourself",
+            "B. Keep people away from the hazard, do not touch or repair it, "
+            "photograph it if safe, and report to ALLCPR immediately",
+            "C. Put tape over it and continue the class",
+            "D. Ignore it since the manikin still works",
+        ],
+        "options_zh": [
+            "A. 自己拧紧或重新接线",
+            "B. 让人远离隐患，不触碰、不维修，安全时拍照，并立即上报 ALLCPR",
+            "C. 用胶带贴住继续上课",
+            "D. 假人还能用，就不管它",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Never repair electrical, outlet, or network equipment "
+        "without authorization. Keep people clear, document if safe, and report to "
+        "ALLCPR immediately.",
+        "explanation_zh": "未经授权不得维修电气、插座或网络设备。让人远离，安全时记录，并立即上报 ALLCPR。",
+    },
+    {
+        "id": "q31",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "Which photos are required by the Weekly Site Check Report?",
+        "prompt_zh": "每周分点巡检表要求哪些照片？",
+        "options_en": [
+            "A. Room overview, Smart Manikin area, supplies area, and entrance/signage",
+            "B. Only a photo of the Smart Manikin",
+            "C. A photo of yourself at the site",
+            "D. No photos are required",
+        ],
+        "options_zh": [
+            "A. 房间全景、Smart Manikin 区域、耗材区域、入口/路牌",
+            "B. 只拍 Smart Manikin",
+            "C. 你在分点的自拍",
+            "D. 不需要照片",
+        ],
+        "correct_answer": "A",
+        "explanation_en": "Required photos are the room overview, Smart Manikin area, "
+        "supplies area, and entrance/signage.",
+        "explanation_zh": "要求的照片为房间全景、Smart Manikin 区域、耗材区域和入口/路牌。",
+    },
+    {
+        "id": "q32",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "Before using the table/station placement reference to compare "
+        "each item, what must you do first?",
+        "prompt_zh": "在使用桌面/站点摆放参考逐项对照之前，你必须先做什么？",
+        "options_en": [
+            "A. Rearrange everything to look tidy",
+            "B. Take the before photos",
+            "C. Start the class",
+            "D. Call ALLCPR",
+        ],
+        "options_zh": [
+            "A. 先把所有东西重新摆整齐",
+            "B. 先拍巡检前照片",
+            "C. 先开始上课",
+            "D. 先打电话给 ALLCPR",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Take before photos before moving anything, then use the "
+        "placement reference to compare and confirm each item.",
+        "explanation_zh": "在移动任何东西之前先拍巡检前照片，再用摆放参考逐项对照确认。",
+    },
+    {
+        "id": "q33",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "You find the Pocket Mask is missing from the station. What is "
+        "the correct handling?",
+        "prompt_zh": "你发现站点上的 Pocket Mask 不见了，正确的处理是什么？",
+        "options_en": [
+            "A. Buy a random replacement and put it there yourself",
+            "B. Mark it Missing/Problem, photograph if safe, write a short note, "
+            "include it in the report, and report to ALLCPR if it can't be fixed on "
+            "site",
+            "C. Ignore it and continue",
+            "D. Dismantle the BVM to use as a substitute",
+        ],
+        "options_zh": [
+            "A. 自己随便买一个替代品放上去",
+            "B. 标记为缺失/问题，安全时拍照，写简短说明，写入报告；无法现场解决的上报 ALLCPR",
+            "C. 忽略并继续",
+            "D. 拆掉 BVM 当替代品用",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Mark it Missing/Problem, photograph if safe, note it, add "
+        "it to the report, and escalate to ALLCPR if it can't be fixed on site — do "
+        "not invent a replacement or dismantle equipment.",
+        "explanation_zh": "标记为缺失/问题，安全时拍照，写说明并写入报告；现场无法解决就上报 ALLCPR ——"
+        "不要臆造替代品或拆卸设备。",
+    },
+    {
+        "id": "q34",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "When are after photos taken?",
+        "prompt_zh": "巡检后照片在什么时候拍？",
+        "options_en": [
+            "A. Before any cleaning",
+            "B. Midway through cleaning",
+            "C. After the site is fully arranged and all inspection/cleaning work is "
+            "complete",
+            "D. At any random time",
+        ],
+        "options_zh": [
+            "A. 清洁之前",
+            "B. 清洁进行到一半时",
+            "C. 现场完全整理好、所有巡检/清洁工作完成后",
+            "D. 任意时间",
+        ],
+        "correct_answer": "C",
+        "explanation_en": "After photos are taken once the site is fully arranged and "
+        "all inspection and cleaning work is complete.",
+        "explanation_zh": "巡检后照片在现场完全整理好、所有巡检与清洁工作完成后拍。",
+    },
+    {
+        "id": "q35",
+        "type": "true_false",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "Any equipment that appears unsafe should be kept out of use and "
+        "students kept away until it has been checked.",
+        "prompt_zh": "任何看起来不安全的设备，都应停止使用并让学生远离，直到检查确认为止。",
+        "options_en": ["A. True", "B. False"],
+        "options_zh": ["A. 对", "B. 错"],
+        "correct_answer": "A",
+        "explanation_en": "Unsafe-looking equipment should be taken out of use and "
+        "people kept clear until it is checked and confirmed safe.",
+        "explanation_zh": "看起来不安全的设备应停止使用并让人远离，直到检查确认安全为止。",
+    },
+    {
+        "id": "q36",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "For power, what must be true of the iPad / tablet?",
+        "prompt_zh": "关于供电，iPad / tablet 必须满足什么？",
+        "options_en": [
+            "A. Simply present on the table",
+            "B. Present and charging, connected to its power cable",
+            "C. Fully unplugged and stored away",
+            "D. Power does not matter for the iPad",
+        ],
+        "options_zh": [
+            "A. 只要放在桌上就行",
+            "B. 在现场并在充电，已连接电源线",
+            "C. 完全拔掉并收起来",
+            "D. iPad 供电无所谓",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "The iPad/tablet must be present and charging, connected to "
+        "its power cable.",
+        "explanation_zh": "iPad/tablet 必须在现场并在充电，已连接电源线。",
+    },
+    {
+        "id": "q37",
+        "type": "multiple_choice",
+        "critical": True,
+        "critical_concept": "real and complete records",
+        "prompt_en": "Your after photos failed to save and you have already left the "
+        "site. What is acceptable?",
+        "prompt_zh": "你的巡检后照片没保存成功，而你已经离开分点了。哪种做法是可以接受的？",
+        "options_en": [
+            "A. Reuse an after photo from last week's inspection",
+            "B. Edit an old photo to look current",
+            "C. Do not submit fake photos — go back to retake real photos, or report "
+            "that the after photos are missing",
+            "D. Mark the report complete and move on",
+        ],
+        "options_zh": [
+            "A. 用上周巡检的巡检后照片顶替",
+            "B. 把旧照片修图成当前的样子",
+            "C. 不提交假照片 —— 回去重拍真实照片，或如实上报巡检后照片缺失",
+            "D. 直接把报告标记为完成，继续下一项",
+        ],
+        "correct_answer": "C",
+        "explanation_en": "Inspection records and photos must be real and complete. "
+        "Never reuse or fake photos to fill a gap — retake real photos or report the "
+        "gap honestly.",
+        "explanation_zh": "巡检记录和照片必须真实、完整。绝不能用旧照片或假照片填补缺口 ——"
+        "重拍真实照片或如实上报缺失。",
+    },
+    {
+        "id": "q38",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "What must be true about the camera during the check?",
+        "prompt_zh": "检查时，摄像头必须满足什么条件？",
+        "options_en": [
+            "A. Online and not blocked or obstructed",
+            "B. Covered up for privacy",
+            "C. Turned to face the wall",
+            "D. Unplugged during class",
+        ],
+        "options_zh": [
+            "A. 在线且未被遮挡",
+            "B. 遮起来保护隐私",
+            "C. 转向墙面",
+            "D. 上课时拔掉电源",
+        ],
+        "correct_answer": "A",
+        "explanation_en": "The camera must be online and not blocked or obstructed.",
+        "explanation_zh": "摄像头必须在线且未被遮挡。",
+    },
+    {
+        "id": "q39",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "You safely fixed a minor issue on site (e.g. re-stacked "
+        "scattered supplies). What else must you do?",
+        "prompt_zh": "你在现场安全处理了一个小问题（例如把散乱的耗材重新摆好）。此外你还必须做什么？",
+        "options_en": [
+            "A. Nothing else is needed",
+            "B. Document what you did and take a photo of the corrected result",
+            "C. Leave it out of the report so it looks clean",
+            "D. Report it to ALLCPR as an urgent issue",
+        ],
+        "options_zh": [
+            "A. 不需要再做别的",
+            "B. 记录你所做的处理，并拍一张修复结果的照片",
+            "C. 不写进报告，让报告看起来干净",
+            "D. 作为紧急问题上报 ALLCPR",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "When you fix an issue on site, document what you did and "
+        "photograph the corrected result.",
+        "explanation_zh": "现场处理问题后，要记录你的处理并拍摄修复结果照片。",
+    },
+    {
+        "id": "q40",
+        "type": "multiple_choice",
+        "critical": False,
+        "critical_concept": "",
+        "prompt_en": "You arrive to find scattered supplies, the iPad unplugged, a "
+        "slightly loose sparking wall outlet, and low disinfecting wipes. What is the "
+        "correct approach?",
+        "prompt_zh": "你到达后发现耗材散乱、iPad 没插电、墙上插座松动有轻微火花、消毒湿巾不足。"
+        "正确做法是什么？",
+        "options_en": [
+            "A. Fix the outlet yourself first, then take photos",
+            "B. Take before photos; keep the area safe and do NOT touch the electrical "
+            "hazard — photograph and report it to ALLCPR immediately; then handle the "
+            "safe tasks (organize supplies, plug in the iPad, note low wipes), take "
+            "after photos, complete the report, and upload the same day",
+            "C. Skip the photos because there is a hazard",
+            "D. Only report the outlet and leave everything else undone",
+        ],
+        "options_zh": [
+            "A. 先自己修好插座，再拍照",
+            "B. 先拍巡检前照片；保持现场安全，不触碰电气隐患 —— 拍照并立即上报 ALLCPR；"
+            "再处理安全的任务（整理耗材、给 iPad 插电、记录湿巾不足），拍巡检后照片、"
+            "完成报告并当天上传",
+            "C. 因为有隐患就跳过拍照",
+            "D. 只上报插座，其他都不处理",
+        ],
+        "correct_answer": "B",
+        "explanation_en": "Before photos first; never touch the electrical hazard — "
+        "keep the area safe, photograph and escalate it immediately — then complete "
+        "the safe tasks, after photos, report, and same-day upload.",
+        "explanation_zh": "先拍巡检前照片；绝不触碰电气隐患 —— 保持现场安全、拍照并立即上报 ——"
+        "再完成安全任务、拍巡检后照片、填报告并当天上传。",
     },
 ]
 

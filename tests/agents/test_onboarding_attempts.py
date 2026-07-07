@@ -38,8 +38,8 @@ def test_build_attempt_rescoring_ignores_client_supplied_score():
     assert entry["score"] == 0            # recomputed from (empty) answers
     assert entry["passed"] is False
     assert entry["status"] == "failed_critical"
-    assert entry["total"] == 20
-    assert entry["passing_score"] == 16
+    assert entry["total"] == 40
+    assert entry["passing_score"] == 36
 
 
 def test_append_and_list_newest_first():
