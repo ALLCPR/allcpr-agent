@@ -200,6 +200,8 @@ const COPY = {
 	    // staff access
 	    staffAccess:'Staff access', staffUnlockBtn:'Unlock staff access', staffPinLabel:'Enter staff PIN', staffUnlockGo:'Unlock', staffLock:'Lock', staffUnlocked:'Staff access unlocked', staffPinInvalid:'Invalid staff PIN',
 	    staffLockedHint:'Restricted internal passcode — unlock staff access to view.', staffUnlockWarning:'Internal use only. Verify site/building/room before using.', staffNotConfigured:'Staff access is not configured on this server.',
+	    staffPhoneLabel:'Staff phone number', staffSendCode:'Send code', staffCodeLabel:'Enter the 6-digit code', staffVerifyGo:'Verify & unlock', staffVerifyStart:'Verify & start', staffResend:'Resend',
+	    smsSentTo:'Code sent to {phone}. It expires in 5 minutes.', smsDevCode:'Dev mode (no SMS provider): your code is {code}', smsNotAuthorized:'This phone number is not authorized for staff access.', smsCooldown:'Please wait a moment before requesting another code.', smsSendFailed:'Could not send the SMS. Check the number and try again.', smsCodeExpired:'That code expired. Request a new one.', smsCodeInvalid:'Incorrect code. Try again.', smsError:'Something went wrong. Try again.',
     accessDont:['Do not guess a code from images.','If no source-backed code, contact venue/property.'],
     accessImgNote:'SOP image reference available — the assistant does not read codes from images.',
     // smart manikin
@@ -260,6 +262,7 @@ const COPY = {
     roleFullDesc:'For site representatives completing the weekly Smart Manikin inspection.',
     roleFullHelp:'Includes full checklist, before/after photos, Weekly Site Check Report, and upload reminders.',
     roleFullPinPrompt:'Full Site Inspection is staff only. Enter the staff PIN to continue.',
+    roleFullSmsPrompt:'Full Site Inspection is staff only. Verify your staff phone to continue.',
     roleFullPinGo:'Unlock & start',
     roleFullPinBack:'Back',
     roleQuick:'Quick Class Readiness Check',
@@ -326,6 +329,15 @@ const COPY = {
     onboardingReview:'Answer review', onboardingFromSop:'From the SOP',
     onboardingCorrectAnswer:'Correct answer', onboardingYourAnswer:'Your answer',
     onboardingBlankAnswer:'No answer', onboardingCorrectTag:'Correct', onboardingWrongTag:'Incorrect',
+    // ---- field guide (bilingual SOP + operations reference) ----
+    fieldGuideCta:'Field Guide', fieldGuideCtaSub:'SOP rules, troubleshooting, mileage & KPI',
+    fieldGuideTitle:'Field Guide',
+    fieldGuideSubtitle:'Quick on-site reference from the ALLCPR SOP and operations documents. No access codes or passwords are shown here.',
+    fieldGuideSource:'Source',
+    fieldGuideLoadError:'Could not load the Field Guide. Please try again.',
+    fieldGuideStaffLockedOne:'1 staff-only section is hidden. Unlock staff access to view it.',
+    fieldGuideStaffLockedMany:'{n} staff-only sections are hidden. Unlock staff access to view them.',
+    fieldGuideStaffView:'Staff view — includes staff-only sections.',
     onbConcepts:{
       'before photos before cleaning':'Take before photos before cleaning or organizing',
       'no old/fake/staged photos':'No old or staged replacement photos',
@@ -500,6 +512,8 @@ const COPY = {
 	    // staff access
 	    staffAccess:'员工权限', staffUnlockBtn:'解锁员工权限', staffPinLabel:'输入员工 PIN', staffUnlockGo:'解锁', staffLock:'锁定', staffUnlocked:'员工权限已解锁', staffPinInvalid:'员工密码无效',
 	    staffLockedHint:'内部密码已隐藏——解锁员工权限后查看。', staffUnlockWarning:'仅限内部使用。使用前请确认地点/楼栋/房间一致。', staffNotConfigured:'此服务器未配置员工权限。',
+	    staffPhoneLabel:'员工手机号', staffSendCode:'发送验证码', staffCodeLabel:'输入 6 位验证码', staffVerifyGo:'验证并解锁', staffVerifyStart:'验证并开始', staffResend:'重新发送',
+	    smsSentTo:'验证码已发送至 {phone}，5 分钟内有效。', smsDevCode:'开发模式（未配置短信服务）：您的验证码是 {code}', smsNotAuthorized:'该手机号未被授权访问员工权限。', smsCooldown:'请稍候再获取新的验证码。', smsSendFailed:'短信发送失败，请检查号码后重试。', smsCodeExpired:'验证码已过期，请重新获取。', smsCodeInvalid:'验证码不正确，请重试。', smsError:'出现问题，请重试。',
     accessDont:['不要从图片猜测密码。','若无来源支持的密码，联系场地 / 物业。'],
     accessImgNote:'有 SOP 图片参考 —— 本助手不从图片读取密码。',
 	    aIpad:'iPad / PAD', aBt:'蓝牙 / 供电', aTrainingNoData:'训练无数据', aPhoto:'完成截图', aRoom:'走错房间 / 楼层', aBlack:'黑屏', aFixFailed:'修复无效', aVendor:'工程师 / 厂商', aDeviceFix:'设备修复',
@@ -557,6 +571,7 @@ const COPY = {
     roleFullDesc:'适用于分点专员完成每周 Smart Manikin 巡检。',
     roleFullHelp:'包含完整检查清单、巡检前后照片、每周分点巡检表和上传提醒。',
     roleFullPinPrompt:'完整分点巡检仅限员工。请输入员工 PIN 继续。',
+    roleFullSmsPrompt:'完整分点巡检仅限员工。请验证您的员工手机号后继续。',
     roleFullPinGo:'解锁并开始',
     roleFullPinBack:'返回',
     roleQuick:'快速上课检查',
@@ -623,6 +638,15 @@ const COPY = {
     onboardingReview:'答案解析', onboardingFromSop:'依据 SOP',
     onboardingCorrectAnswer:'正确答案', onboardingYourAnswer:'你的答案',
     onboardingBlankAnswer:'未作答', onboardingCorrectTag:'答对', onboardingWrongTag:'答错',
+    // ---- field guide (bilingual SOP + operations reference) ----
+    fieldGuideCta:'现场手册', fieldGuideCtaSub:'SOP 规则、排障、里程与 KPI',
+    fieldGuideTitle:'现场手册',
+    fieldGuideSubtitle:'来自 ALLCPR SOP 与运营文档的现场快速参考。此处不显示任何门禁密码或口令。',
+    fieldGuideSource:'来源',
+    fieldGuideLoadError:'加载现场手册失败，请重试。',
+    fieldGuideStaffLockedOne:'有 1 个仅限员工的板块被隐藏。解锁员工权限后查看。',
+    fieldGuideStaffLockedMany:'有 {n} 个仅限员工的板块被隐藏。解锁员工权限后查看。',
+    fieldGuideStaffView:'员工视图 —— 已包含仅限员工的板块。',
     onbConcepts:{
       'before photos before cleaning':'先拍巡检前照片，再清洁整理',
       'no old/fake/staged photos':'不得使用旧照片或摆拍替代照片',
@@ -649,6 +673,7 @@ function applyLanguage(lang){
 	  renderLogs();
 	  reRenderOnboardingForLang();
 	  renderManagerReview();   // initial load + refresh localized labels when language changes
+	  if(typeof refreshFieldGuideForLang === 'function') refreshFieldGuideForLang();
 	}
 
 function buildChips(){
@@ -1989,14 +2014,22 @@ async function finishInspection(){
    Start Inspection opens a subtle workflow choice rather than the full staff
    checklist directly: "Full Site Inspection" (staff) opens the existing flow;
    "Quick Class Readiness Check" (light user) opens the short report-only flow. */
+function roleShowStep(step){
+  if($('#role-phone-step')) $('#role-phone-step').hidden = step !== 'phone';
+  if($('#role-code-step')) $('#role-code-step').hidden = step !== 'code';
+}
 function resetRoleView(){
-  // Show the two choices; hide the staff-PIN gate. Called whenever the picker
-  // opens/closes so Full Site Inspection always re-asks for the PIN each session.
+  // Show the two choices; hide the staff SMS gate. Called whenever the picker
+  // opens/closes so Full Site Inspection always re-verifies each session.
   if($('#role-choices')) $('#role-choices').hidden = false;
   if($('#role-pin')) $('#role-pin').hidden = true;
   if($('#role-pin-back')) $('#role-pin-back').hidden = true;
   if($('#role-pin-err')) $('#role-pin-err').hidden = true;
-  if($('#role-pin-input')) $('#role-pin-input').value = '';
+  rolePhone = '';
+  roleShowStep('phone');
+  if($('#role-phone-input')) $('#role-phone-input').value = '';
+  if($('#role-code-input')) $('#role-code-input').value = '';
+  if($('#role-devcode')) $('#role-devcode').hidden = true;
 }
 function openRolePicker(){
   resetRoleView();
@@ -2011,34 +2044,51 @@ function closeRolePicker(){
 // Full Site Inspection is staff-only: it requires a valid staff PIN before the
 // guided checklist opens. If a staff token is already held this session, skip
 // straight in; otherwise reveal the inline PIN gate.
+let rolePhone = '';
 function showRolePinGate(){
   if($('#role-choices')) $('#role-choices').hidden = true;
   if($('#role-pin')) $('#role-pin').hidden = false;
   if($('#role-pin-back')) $('#role-pin-back').hidden = false;
-  const inp = $('#role-pin-input');
+  roleShowStep('phone');
+  const inp = $('#role-phone-input');
   if(inp){ inp.value = ''; inp.focus(); }
 }
-async function submitRolePin(){
+async function roleSendCode(){
   const c = copy();
-  const inp = $('#role-pin-input'), err = $('#role-pin-err');
-  const pin = inp ? inp.value.trim() : '';
+  const inp = $('#role-phone-input'), err = $('#role-pin-err'), btn = $('#role-send-code');
+  const phone = inp ? inp.value.trim() : '';
   if(err) err.hidden = true;
-  if(!pin){ if(inp) inp.focus(); return; }
+  if(!phone){ if(inp) inp.focus(); return; }
+  if(btn) btn.disabled = true;
   try{
-    const resp = await fetch(API_BASE + '/api/staff-access/unlock', {
-      method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({pin})
-    });
-    if(resp.status === 503){
+    const r = await apiRequestCode(phone, selectedLang);
+    if(r.status === 503){
       // Staff access not configured on this deploy — can't gate what isn't set;
       // let the inspection proceed rather than locking staff out entirely.
       closeRolePicker(); openInspection(); return;
     }
-    if(!resp.ok){ if(err){ err.textContent = c.staffPinInvalid; err.hidden = false; } if(inp) inp.select(); return; }
-    const data = await resp.json();
-    setStaffToken(data.token || '');   // reveals staff-gated panels for the session
+    if(!r.ok){ if(err){ err.textContent = smsErrorText(r.status, c); err.hidden = false; } return; }
+    rolePhone = phone;
+    roleShowStep('code');
+    const sent = $('#role-sent'); if(sent) sent.textContent = c.smsSentTo.replace('{phone}', phone);
+    showDevCode($('#role-devcode'), r.data, c);
+    const ci = $('#role-code-input'); if(ci){ ci.value = ''; ci.focus(); }
+  }catch(e){ if(err){ err.textContent = c.smsError; err.hidden = false; } }
+  finally{ if(btn) btn.disabled = false; }
+}
+async function roleVerifyCode(){
+  const c = copy();
+  const inp = $('#role-code-input'), err = $('#role-pin-err');
+  const code = inp ? inp.value.trim() : '';
+  if(err) err.hidden = true;
+  if(!code){ if(inp) inp.focus(); return; }
+  try{
+    const r = await apiVerifyCode(rolePhone, code);
+    if(!r.ok){ if(err){ err.textContent = smsErrorText(r.status, c); err.hidden = false; } if(inp) inp.select(); return; }
+    setStaffToken(r.data.token || '');   // reveals staff-gated panels for the session
     closeRolePicker();
     openInspection();
-  }catch(e){ if(err){ err.textContent = c.staffPinInvalid; err.hidden = false; } }
+  }catch(e){ if(err){ err.textContent = c.smsError; err.hidden = false; } }
 }
 function startFullInspection(){
   if(staffToken()){ closeRolePicker(); openInspection(); return; }
@@ -2046,12 +2096,14 @@ function startFullInspection(){
 }
 (function wireRolePicker(){
   const full = $('#role-full'), quick = $('#role-quick'), cancel = $('#role-cancel'), close = $('#role-close'), overlay = $('#role-overlay');
-  const pinGo = $('#role-pin-go'), pinBack = $('#role-pin-back'), pinInput = $('#role-pin-input');
+  const back = $('#role-pin-back');
   if(full) full.onclick = startFullInspection;
   if(quick) quick.onclick = () => { closeRolePicker(); openQuickCheck(); };
-  if(pinGo) pinGo.onclick = submitRolePin;
-  if(pinBack) pinBack.onclick = resetRoleView;
-  if(pinInput) pinInput.addEventListener('keydown', e => { if(e.key === 'Enter') submitRolePin(); });
+  if($('#role-send-code')) $('#role-send-code').onclick = roleSendCode;
+  if($('#role-verify-code')) $('#role-verify-code').onclick = roleVerifyCode;
+  if(back) back.onclick = resetRoleView;
+  if($('#role-phone-input')) $('#role-phone-input').addEventListener('keydown', e => { if(e.key === 'Enter') roleSendCode(); });
+  if($('#role-code-input')) $('#role-code-input').addEventListener('keydown', e => { if(e.key === 'Enter') roleVerifyCode(); });
   if(cancel) cancel.onclick = closeRolePicker;
   if(close) close.onclick = closeRolePicker;
   if(overlay) overlay.addEventListener('click', e => { if(e.target === overlay) closeRolePicker(); });
@@ -2367,6 +2419,105 @@ function reRenderOnboardingForLang(){
   });
 })();
 
+/* ---------- Field Guide (bilingual SOP + operations reference) ----------
+   Fetches /api/field-reference with the current language and, when staff access
+   is unlocked, the staff token so staff-only sections (compensation detail, the
+   site-access pointer) are included. No codes or passwords are ever returned;
+   the server strips them and gates the staff sections. */
+let fgOpen = false;
+
+function fgVariantClass(v){
+  return ({do:'fg-do', dont:'fg-dont', escalate:'fg-escalate', steps:'fg-steps', info:'fg-info'})[v] || 'fg-info';
+}
+function fgGroupHTML(g){
+  const items = (g.items || []).map(i => `<li>${esc(i)}</li>`).join('');
+  const tag = g.variant === 'steps' ? 'ol' : 'ul';
+  return `<div class="fg-grp ${fgVariantClass(g.variant)}">
+    ${g.heading ? `<p class="fg-grp-head">${esc(g.heading)}</p>` : ''}
+    <${tag} class="fg-list">${items}</${tag}>
+  </div>`;
+}
+function fgTableHTML(t){
+  if(!t || !(t.rows || []).length) return '';
+  const head = (t.columns || []).map(col => `<th>${esc(col)}</th>`).join('');
+  const body = (t.rows || []).map(r => `<tr>${(r || []).map(cell => `<td>${esc(cell)}</td>`).join('')}</tr>`).join('');
+  return `<div class="fg-table-wrap"><table class="fg-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+}
+function fgSectionHTML(s, c){
+  const groups = (s.groups || []).map(fgGroupHTML).join('');
+  const lock = s.sensitivity === 'staff' ? ` <span class="fg-lock" aria-hidden="true">${svg('lock')}</span>` : '';
+  return `<section class="fg-sec${s.sensitivity === 'staff' ? ' fg-sec-staff' : ''}">
+    <div class="fg-sec-head">
+      <span class="fg-sec-ico" aria-hidden="true">${svg(s.icon || 'shield')}</span>
+      <div class="fg-sec-tx">
+        <h3 class="fg-sec-title">${esc(s.title)}${lock}</h3>
+        ${s.subtitle ? `<p class="fg-sec-sub">${esc(s.subtitle)}</p>` : ''}
+      </div>
+    </div>
+    ${groups}
+    ${fgTableHTML(s.table)}
+    ${s.source ? `<p class="fg-src">${esc(c.fieldGuideSource)}: ${esc(s.source)}</p>` : ''}
+  </section>`;
+}
+function renderFieldGuide(data){
+  const c = copy();
+  const wrap = $('#fg-sections');
+  const note = $('#fg-staff-note');
+  if(!wrap) return;
+  const sections = (data && data.sections) || [];
+  wrap.innerHTML = sections.map(s => fgSectionHTML(s, c)).join('');
+  if(!note) return;
+  const locked = (data && data.staff_locked_count) || 0;
+  if(locked > 0){
+    const msg = locked === 1 ? c.fieldGuideStaffLockedOne : c.fieldGuideStaffLockedMany.replace('{n}', locked);
+    note.innerHTML = `<span class="fg-note-ico" aria-hidden="true">${svg('lock')}</span><span>${esc(msg)}</span>`;
+    note.className = 'fg-staff-note locked';
+    note.hidden = false;
+  } else if(data && data.staff_unlocked){
+    note.innerHTML = `<span class="fg-note-ico" aria-hidden="true">${svg('shield')}</span><span>${esc(c.fieldGuideStaffView)}</span>`;
+    note.className = 'fg-staff-note unlocked';
+    note.hidden = false;
+  } else {
+    note.hidden = true; note.innerHTML = '';
+  }
+}
+async function loadFieldGuide(){
+  const c = copy();
+  const wrap = $('#fg-sections');
+  if(wrap) wrap.innerHTML = `<p class="fg-loading">${esc(c.asking || '…')}</p>`;
+  const tok = (typeof staffToken === 'function') ? staffToken() : '';
+  const headers = tok ? {'X-Staff-Access-Token': tok} : {};
+  try{
+    const resp = await fetch(API_BASE + '/api/field-reference?lang=' + encodeURIComponent(selectedLang), { headers });
+    if(!resp.ok) throw new Error('HTTP ' + resp.status);
+    renderFieldGuide(await resp.json());
+  }catch(e){
+    if(wrap) wrap.innerHTML = `<p class="fg-error">${esc(c.fieldGuideLoadError)}</p>`;
+  }
+}
+function openFieldGuide(){
+  fgOpen = true;
+  const ov = $('#fg-overlay');
+  if(ov){ ov.hidden = false; ov.setAttribute('aria-hidden', 'false'); }
+  loadFieldGuide();
+}
+function closeFieldGuide(){
+  fgOpen = false;
+  const ov = $('#fg-overlay');
+  if(ov){ ov.hidden = true; ov.setAttribute('aria-hidden', 'true'); }
+}
+function refreshFieldGuideForLang(){ if(fgOpen) loadFieldGuide(); }
+
+(function wireFieldGuide(){
+  const cta = $('#start-fieldguide');
+  if(cta) cta.onclick = openFieldGuide;
+  const close = $('#fg-close');
+  if(close) close.onclick = closeFieldGuide;
+  const overlay = $('#fg-overlay');
+  if(overlay) overlay.addEventListener('click', e => { if(e.target === overlay) closeFieldGuide(); });
+  document.addEventListener('keydown', e => { if(e.key === 'Escape' && fgOpen) closeFieldGuide(); });
+})();
+
 /* ---------- manager review (staff-gated onboarding results) ----------
    Read-only. Nothing is shown until staff access is unlocked; the attempts list
    is fetched with the staff token in the X-Staff-Access-Token header and the
@@ -2453,31 +2604,89 @@ function updateStaffUI(){
   // reflect staff state on the header Activity button's small lock badge
   if($('#act-lock')) $('#act-lock').classList.toggle('unlocked', unlocked);
 }
-async function unlockStaff(){
+/* Shared SMS-login API helpers + error mapping. Both the Activity-drawer login
+   and the Full-Inspection gate use these; each context owns its own DOM/state. */
+async function apiRequestCode(phone, lang){
+  const resp = await fetch(API_BASE + '/api/staff-access/request-code', {
+    method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({phone, lang})
+  });
+  let data = {}; try{ data = await resp.json(); }catch(e){}
+  return {status: resp.status, ok: resp.ok, data};
+}
+async function apiVerifyCode(phone, code){
+  const resp = await fetch(API_BASE + '/api/staff-access/verify-code', {
+    method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({phone, code})
+  });
+  let data = {}; try{ data = await resp.json(); }catch(e){}
+  return {status: resp.status, ok: resp.ok, data};
+}
+function smsErrorText(status, c){
+  if(status === 503) return c.staffNotConfigured;
+  if(status === 403) return c.smsNotAuthorized;
+  if(status === 429) return c.smsCooldown;
+  if(status === 502) return c.smsSendFailed;
+  if(status === 410) return c.smsCodeExpired;
+  if(status === 401) return c.smsCodeInvalid;
+  if(status === 400) return c.smsSendFailed;
+  return c.smsError;
+}
+function showDevCode(el, data, c){
+  if(!el) return;
+  if(data && data.dev_mode && data.dev_code){ el.textContent = c.smsDevCode.replace('{code}', data.dev_code); el.hidden = false; }
+  else el.hidden = true;
+}
+
+// ----- Activity-drawer staff login (phone -> code) -----
+let saPhone = '';
+function saShowStep(step){
+  if($('#sa-phone-step')) $('#sa-phone-step').hidden = step !== 'phone';
+  if($('#sa-code-step')) $('#sa-code-step').hidden = step !== 'code';
+}
+async function saSendCode(){
   const c = copy();
-  const pinEl = $('#sa-pin'), err = $('#sa-err');
-  const pin = pinEl ? pinEl.value.trim() : '';
+  const phoneEl = $('#sa-phone'), err = $('#sa-err'), btn = $('#sa-send-code');
+  const phone = phoneEl ? phoneEl.value.trim() : '';
   if(err) err.hidden = true;
-  if(!pin){ if(pinEl) pinEl.focus(); return; }
+  if(!phone){ if(phoneEl) phoneEl.focus(); return; }
+  if(btn) btn.disabled = true;
   try{
-    const resp = await fetch(API_BASE + '/api/staff-access/unlock', {
-      method:'POST', headers:{'content-type':'application/json'}, body:JSON.stringify({pin})
-    });
-    if(resp.status === 503){ if(err){ err.textContent = c.staffNotConfigured; err.hidden = false; } return; }
-    if(!resp.ok){ if(err){ err.textContent = c.staffPinInvalid; err.hidden = false; } return; }
-    const data = await resp.json();
-    if(pinEl) pinEl.value = '';
+    const r = await apiRequestCode(phone, selectedLang);
+    if(!r.ok){ if(err){ err.textContent = smsErrorText(r.status, c); err.hidden = false; } return; }
+    saPhone = phone;
+    saShowStep('code');
+    const sent = $('#sa-sent'); if(sent) sent.textContent = c.smsSentTo.replace('{phone}', phone);
+    showDevCode($('#sa-devcode'), r.data, c);
+    const codeEl = $('#sa-code'); if(codeEl){ codeEl.value = ''; codeEl.focus(); }
+  }catch(e){ if(err){ err.textContent = c.smsError; err.hidden = false; } }
+  finally{ if(btn) btn.disabled = false; }
+}
+async function saVerifyCode(){
+  const c = copy();
+  const codeEl = $('#sa-code'), err = $('#sa-err');
+  const code = codeEl ? codeEl.value.trim() : '';
+  if(err) err.hidden = true;
+  if(!code){ if(codeEl) codeEl.focus(); return; }
+  try{
+    const r = await apiVerifyCode(saPhone, code);
+    if(!r.ok){ if(err){ err.textContent = smsErrorText(r.status, c); err.hidden = false; } if(codeEl) codeEl.select(); return; }
     const form = $('#sa-form'); if(form) form.dataset.editing = '0';
-    setStaffToken(data.token || '');   // calls updateStaffUI()
-    if($('#q').value.trim()) ask();    // refresh the current answer with codes revealed
-  }catch(e){ if(err){ err.textContent = c.staffPinInvalid; err.hidden = false; } }
+    saPhone = ''; saShowStep('phone');
+    if(codeEl) codeEl.value = '';
+    const pe = $('#sa-phone'); if(pe) pe.value = '';
+    setStaffToken(r.data.token || '');   // calls updateStaffUI()
+    if($('#q').value.trim()) ask();      // refresh the current answer with codes revealed
+  }catch(e){ if(err){ err.textContent = c.smsError; err.hidden = false; } }
 }
 (function wireStaffAccess(){
-  const toggle = $('#sa-toggle'), submit = $('#sa-submit'), lock = $('#sa-lock'), pin = $('#sa-pin'), form = $('#sa-form');
-  if(toggle) toggle.onclick = () => { if(form) form.dataset.editing = '1'; updateStaffUI(); if(pin) pin.focus(); };
-  if(submit) submit.onclick = unlockStaff;
-  if(lock) lock.onclick = () => { if(form) form.dataset.editing = '0'; setStaffToken(''); if($('#q').value.trim()) ask(); };
-  if(pin) pin.addEventListener('keydown', e => { if(e.key === 'Enter') unlockStaff(); });
+  const toggle = $('#sa-toggle'), lock = $('#sa-lock'), form = $('#sa-form');
+  const phone = $('#sa-phone'), code = $('#sa-code');
+  if(toggle) toggle.onclick = () => { if(form) form.dataset.editing = '1'; saShowStep('phone'); updateStaffUI(); if(phone) phone.focus(); };
+  if($('#sa-send-code')) $('#sa-send-code').onclick = saSendCode;
+  if($('#sa-verify')) $('#sa-verify').onclick = saVerifyCode;
+  if($('#sa-resend')) $('#sa-resend').onclick = saSendCode;
+  if(lock) lock.onclick = () => { if(form) form.dataset.editing = '0'; setStaffToken(''); saShowStep('phone'); if($('#q').value.trim()) ask(); };
+  if(phone) phone.addEventListener('keydown', e => { if(e.key === 'Enter') saSendCode(); });
+  if(code) code.addEventListener('keydown', e => { if(e.key === 'Enter') saVerifyCode(); });
   updateStaffUI();
 })();
 

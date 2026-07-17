@@ -48,11 +48,12 @@ from app.agents.autocpr_site_manager.onboarding_quiz import (
     public_questions,
     review_onboarding_attempt,
 )
+from app.agents.autocpr_site_manager.field_reference import build_field_reference
 from app.agents.autocpr_site_manager.student_checks import (
     append_student_check,
     list_student_checks,
 )
-from app.agents.autocpr_site_manager import secure_access_media, staff_access
+from app.agents.autocpr_site_manager import secure_access_media, sms_login, staff_access
 from app.agents.autocpr_site_manager.schemas import (
     AgentAnswer,
     AgentAskRequest,
@@ -60,7 +61,9 @@ from app.agents.autocpr_site_manager.schemas import (
     InspectionLogPatch,
     InspectionLogRequest,
     OnboardingAttemptRequest,
+    StaffAccessRequestCodeRequest,
     StaffAccessUnlockRequest,
+    StaffAccessVerifyCodeRequest,
     StudentSiteCheckRequest,
 )
 from app.agents.autocpr_site_manager.sop_media_index import MEDIA_ROOT
@@ -168,6 +171,19 @@ async def _log_requests(request: Request, call_next):
     return response
 
 
+def _asset_version() -> str:
+    """A cache-busting token derived from the JS/CSS mtimes so the browser always
+    re-fetches those assets after an edit (they're referenced by a stable URL and
+    would otherwise be served from the browser's heuristic cache)."""
+    latest = 0
+    for name in ("site_ops_agent.js", "site_ops_agent.css"):
+        try:
+            latest = max(latest, (STATIC_ROOT / name).stat().st_mtime_ns)
+        except OSError:
+            pass
+    return str(latest or 1)
+
+
 def _agent_page() -> HTMLResponse:
     if not SITE_OPS_AGENT_HTML.exists():
         return HTMLResponse(
@@ -175,7 +191,11 @@ def _agent_page() -> HTMLResponse:
             f"<p>Expected {SITE_OPS_AGENT_HTML}</p>",
             status_code=500,
         )
-    return HTMLResponse(SITE_OPS_AGENT_HTML.read_text(encoding="utf-8"))
+    html = SITE_OPS_AGENT_HTML.read_text(encoding="utf-8")
+    version = _asset_version()
+    for name in ("site_ops_agent.css", "site_ops_agent.js"):
+        html = html.replace(f"/static/{name}", f"/static/{name}?v={version}")
+    return HTMLResponse(html)
 
 
 def _data_dir_writable() -> bool:
@@ -213,6 +233,8 @@ def health() -> dict:
             "ai_enabled": ai_enabled(),
             "ai_status": ai_status_line(),
             "staff_access_configured": staff_access.staff_access_configured(),
+            "sms_login_configured": sms_login.sms_login_configured(),
+            "sms_transport": sms_login.sms_transport(),
         },
     }
 
@@ -229,6 +251,47 @@ def api_staff_access_unlock(req: StaffAccessUnlockRequest) -> dict:
     if not staff_access.verify_pin(req.pin):
         raise HTTPException(status_code=401, detail="invalid staff PIN")
     return {"ok": True, "token": staff_access.issue_token()}
+
+
+@app.post("/api/staff-access/request-code")
+def api_staff_access_request_code(req: StaffAccessRequestCodeRequest) -> dict:
+    """Send a one-time SMS login code to an allowlisted staff phone.
+
+    Real SMS is sent via Twilio when configured; otherwise the app runs in dev
+    mode and returns the code in the response so the beta works without
+    credentials. The code itself is never persisted or logged in production mode.
+    """
+    result = sms_login.request_code(req.phone, lang=(req.lang or "en"))
+    if result.get("ok"):
+        return result
+    error = result.get("error")
+    if error == "not_configured":
+        raise HTTPException(status_code=503, detail="SMS staff login not configured")
+    if error == "not_authorized":
+        raise HTTPException(status_code=403, detail="phone not authorized for staff access")
+    if error == "cooldown":
+        raise HTTPException(
+            status_code=429,
+            detail="please wait before requesting another code",
+            headers={"Retry-After": str(result.get("retry_after", sms_login.RESEND_COOLDOWN_SECONDS))},
+        )
+    if error == "send_failed":
+        raise HTTPException(status_code=502, detail="could not send SMS code")
+    raise HTTPException(status_code=400, detail="invalid phone number")
+
+
+@app.post("/api/staff-access/verify-code")
+def api_staff_access_verify_code(req: StaffAccessVerifyCodeRequest) -> dict:
+    """Exchange a valid SMS login code for a short-lived signed staff token."""
+    result = sms_login.verify_code(req.phone, req.code)
+    if result.get("ok"):
+        return {"ok": True, "token": result["token"]}
+    error = result.get("error")
+    if error in ("no_code", "expired"):
+        raise HTTPException(status_code=410, detail="code expired — request a new one")
+    if error == "too_many_attempts":
+        raise HTTPException(status_code=429, detail="too many attempts — request a new code")
+    raise HTTPException(status_code=401, detail="invalid code")
 
 
 @app.get("/api/secure-media/{name}")
@@ -420,6 +483,27 @@ def api_patch_inspection_log(
     if entry is None:
         raise HTTPException(status_code=404, detail="inspection log not found")
     return entry
+
+
+@app.get("/api/field-reference")
+def api_field_reference(
+    lang: str = Query(default="en"),
+    x_staff_access_token: str | None = Header(default=None),
+) -> dict:
+    """Bilingual Field Guide reference drawn from the SOP + reviewed documents.
+
+    Public sections (core rules, weekly inspection, device troubleshooting +
+    escalation matrix, business-trip/mileage, venue sourcing, new-site
+    assessment, KPI expectations) are always returned. Staff-only sections
+    (compensation detail, the site-access pointer) are included only with a valid
+    staff token — or in local open mode when no staff PIN is configured, matching
+    the log endpoints' ``_staff_gate`` policy. No access codes, passwords, PINs,
+    or credentials are ever emitted here.
+    """
+    unlocked = (not staff_access.staff_access_configured()) or staff_access.verify_token(
+        x_staff_access_token
+    )
+    return build_field_reference(lang, staff_unlocked=unlocked)
 
 
 @app.get("/api/onboarding-quiz")

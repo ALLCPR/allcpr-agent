@@ -22,6 +22,7 @@ from __future__ import annotations
 import hashlib
 import hmac
 import os
+import secrets
 import time
 from typing import List, Tuple
 
@@ -29,7 +30,14 @@ from .schemas import OperationalReference, OperationalReferenceItem
 
 PIN_ENV = "ALLCPR_STAFF_ACCESS_PIN"
 SECRET_ENV = "ALLCPR_STAFF_ACCESS_SECRET"
+PHONES_ENV = "ALLCPR_STAFF_PHONES"  # comma-separated E.164 allowlist for SMS login
 TOKEN_TTL_SECONDS = 8 * 60 * 60  # one working day; effectively session-scoped
+
+# Stable per-process signing secret used only when neither an explicit secret nor
+# a PIN is configured (i.e. SMS-only mode with no ``ALLCPR_STAFF_ACCESS_SECRET``).
+# Tokens then stay valid for the life of the process; a restart forces re-login.
+# Set ``ALLCPR_STAFF_ACCESS_SECRET`` in production so tokens survive restarts.
+_PROCESS_FALLBACK_SECRET = secrets.token_hex(32)
 
 # fact_types that always denote a secret value, used as a safety net on top of
 # the primary ``sensitivity == "internal"`` rule.
@@ -51,16 +59,34 @@ def _pin() -> str:
     return (os.environ.get(PIN_ENV) or "").strip()
 
 
+def _secret() -> str:
+    return (os.environ.get(SECRET_ENV) or "").strip()
+
+
+def _phones_configured() -> bool:
+    """Whether an SMS staff-phone allowlist is configured (enables SMS login)."""
+    return bool((os.environ.get(PHONES_ENV) or "").strip())
+
+
+def access_control_active() -> bool:
+    """Whether any staff login method is configured: PIN, SMS allowlist, or an
+    explicit signing secret. When nothing is configured, the app runs in open
+    (local/dev) mode and staff-gated reads are ungated."""
+    return bool(_pin() or _secret() or _phones_configured())
+
+
 def staff_access_configured() -> bool:
-    """Whether a staff PIN is configured at all (otherwise unlock is impossible)."""
-    return bool(_pin())
+    """Back-compat name: true when *any* staff login method is active (PIN or
+    SMS allowlist). Callers use this to decide whether to gate staff-only data."""
+    return access_control_active()
 
 
 def _signing_key() -> bytes:
-    # Derive the HMAC key from a dedicated secret if present, else from the PIN.
-    # Either way the emitted token is an HMAC, never the raw PIN.
-    secret = (os.environ.get(SECRET_ENV) or "").strip() or _pin()
-    return hashlib.sha256(b"allcpr-staff-access-v1:" + secret.encode("utf-8")).digest()
+    # Derive the HMAC key from a dedicated secret if present, else from the PIN,
+    # else from a stable per-process secret (SMS-only mode with no configured
+    # secret). Either way the emitted token is an HMAC, never the raw PIN.
+    material = _secret() or _pin() or _PROCESS_FALLBACK_SECRET
+    return hashlib.sha256(b"allcpr-staff-access-v1:" + material.encode("utf-8")).digest()
 
 
 def verify_pin(pin: object) -> bool:
@@ -83,7 +109,7 @@ def issue_token(ttl_seconds: int = TOKEN_TTL_SECONDS) -> str:
 
 def verify_token(token: object) -> bool:
     """Validate a staff token: well-formed, unexpired, and signature matches."""
-    if not _pin():
+    if not access_control_active():
         return False
     raw = str(token or "").strip()
     if not raw or "." not in raw:

@@ -35,9 +35,23 @@ class AgentAskRequest(BaseModel):
 
 
 class StaffAccessUnlockRequest(BaseModel):
-    """Request body for ``POST /api/staff-access/unlock``."""
+    """Request body for ``POST /api/staff-access/unlock`` (legacy PIN login)."""
 
     pin: str
+
+
+class StaffAccessRequestCodeRequest(BaseModel):
+    """Request body for ``POST /api/staff-access/request-code`` (SMS login)."""
+
+    phone: str
+    lang: Optional[str] = None
+
+
+class StaffAccessVerifyCodeRequest(BaseModel):
+    """Request body for ``POST /api/staff-access/verify-code`` (SMS login)."""
+
+    phone: str
+    code: str
 
 
 class RetrievedChunk(BaseModel):

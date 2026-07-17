@@ -44,12 +44,31 @@ services:
         value: "/var/data/inspection_logs.jsonl"
       - key: ALLCPR_STUDENT_CHECK_LOG_PATH
         value: "/var/data/student_site_checks.jsonl"
-      # Staff-access unlock PIN for revealing redacted internal passcodes.
-      # NOTE: committed in plaintext by request (internal tool, accepted low risk
-      # for now). Planned to move to phone/SMS verification later; when that lands,
-      # rotate this value and move it to a Render dashboard secret (sync:false).
+      # --- Staff login ---
+      # Primary login is now SMS one-time code (phone -> code). The legacy PIN
+      # below still works as a fallback unlock; rotate it or drop it once SMS is
+      # fully rolled out.
       - key: ALLCPR_STAFF_ACCESS_PIN
         value: "2745"
+      # SMS staff login. ALLCPR_STAFF_PHONES is the allowlist of authorized staff
+      # numbers (comma-separated E.164, e.g. "+14085551234,+16505559999"); only
+      # these can request a code. It is PII, so it is dashboard-managed (sync:false),
+      # not committed. Until it is set, SMS login returns 503 "not configured".
+      - key: ALLCPR_STAFF_PHONES
+        sync: false
+      # Stable HMAC signing secret so issued staff tokens survive restarts. If unset,
+      # a per-process random secret is used (tokens invalidate on restart).
+      - key: ALLCPR_STAFF_ACCESS_SECRET
+        sync: false
+      # Twilio SMS transport. When all three are set, real SMS is sent; otherwise
+      # the app runs in dev mode (code returned in the response / logged). Secrets +
+      # billing, so all dashboard-managed (sync:false), never committed.
+      - key: TWILIO_ACCOUNT_SID
+        sync: false
+      - key: TWILIO_AUTH_TOKEN
+        sync: false
+      - key: TWILIO_FROM_NUMBER
+        sync: false
       # --- Optional AI orchestration layer ---
       # Flag + model are not secrets, so they can live here.
       - key: ALLCPR_AI_ENABLED

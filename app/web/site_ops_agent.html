@@ -21,6 +21,10 @@
       <span class="name"><b>All</b>CPR Operations</span>
       <span class="subtitle" data-i18n="tagline">Internal SOP Assistant 2.0</span>
     </div>
+    <div class="lang" role="group" aria-label="Language / 语言">
+      <button type="button" data-lang="en" aria-label="English">EN</button>
+      <button type="button" data-lang="zh" aria-label="中文">中文</button>
+    </div>
     <button type="button" class="activity-btn" id="activity-btn" aria-label="Activity">
       <span class="act-lock" id="act-lock" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="4.5" y="10.5" width="15" height="10" rx="2"/><path d="M8 10.5V7a4 4 0 0 1 8 0v3.5"/></svg></span>
       <span class="act-label" data-i18n="activityTitle">Activity</span>
@@ -73,6 +77,15 @@
           <span class="ic-tx">
             <span class="ic-name" data-i18n="onboardingCta">Onboarding Test</span>
             <span class="ic-sub" data-i18n="onboardingCtaSub">Certify before managing a site alone</span>
+          </span>
+          <span class="ic-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
+        </button>
+
+        <button type="button" class="inspect-cta fg-cta" id="start-fieldguide">
+          <span class="ic-ico" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 5a2 2 0 0 1 2-2h9l5 5v11a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2z"/><path d="M14 3v5h5M8 13h8M8 17h5"/></svg></span>
+          <span class="ic-tx">
+            <span class="ic-name" data-i18n="fieldGuideCta">Field Guide</span>
+            <span class="ic-sub" data-i18n="fieldGuideCtaSub">SOP rules, troubleshooting, mileage &amp; KPI</span>
           </span>
           <span class="ic-arrow" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></span>
         </button>
@@ -132,12 +145,26 @@
             <button type="button" class="sa-btn" id="sa-lock" data-i18n="staffLock" hidden>Lock</button>
           </div>
           <div class="sa-form" id="sa-form" hidden>
-            <label for="sa-pin" data-i18n="staffPinLabel">Enter staff PIN</label>
-            <input id="sa-pin" type="password" autocomplete="off" inputmode="numeric" />
-            <div class="sa-actions">
-              <button type="button" class="sa-btn primary" id="sa-submit" data-i18n="staffUnlockGo">Unlock</button>
+            <!-- Step 1: staff phone -->
+            <div class="sa-step" id="sa-phone-step">
+              <label for="sa-phone" data-i18n="staffPhoneLabel">Staff phone number</label>
+              <input id="sa-phone" type="tel" autocomplete="tel" inputmode="tel" placeholder="+1 408 555 1234" />
+              <div class="sa-actions">
+                <button type="button" class="sa-btn primary" id="sa-send-code" data-i18n="staffSendCode">Send code</button>
+              </div>
             </div>
-            <p class="sa-err" id="sa-err" hidden data-i18n="staffPinInvalid">Invalid staff PIN</p>
+            <!-- Step 2: verification code -->
+            <div class="sa-step" id="sa-code-step" hidden>
+              <p class="sa-sent" id="sa-sent"></p>
+              <p class="sa-devcode" id="sa-devcode" hidden></p>
+              <label for="sa-code" data-i18n="staffCodeLabel">Enter the 6-digit code</label>
+              <input id="sa-code" type="text" autocomplete="one-time-code" inputmode="numeric" maxlength="6" />
+              <div class="sa-actions">
+                <button type="button" class="sa-btn primary" id="sa-verify" data-i18n="staffVerifyGo">Verify &amp; unlock</button>
+                <button type="button" class="sa-btn" id="sa-resend" data-i18n="staffResend">Resend</button>
+              </div>
+            </div>
+            <p class="sa-err" id="sa-err" hidden></p>
           </div>
         </div>
         <p class="side-title" data-i18n="providesTitle">What this assistant provides</p>
@@ -250,14 +277,26 @@
         </span>
       </button>
     </div>
-    <!-- Full Site Inspection staff-PIN gate (shown when a staff token isn't already held) -->
+    <!-- Full Site Inspection staff SMS gate (shown when a staff token isn't already held) -->
     <div class="role-pin" id="role-pin" hidden>
-      <p class="role-pin-prompt" data-i18n="roleFullPinPrompt">Full Site Inspection is staff only. Enter the staff PIN to continue.</p>
-      <div class="role-pin-row">
-        <input id="role-pin-input" type="password" inputmode="numeric" autocomplete="off" aria-label="Staff PIN" />
-        <button type="button" class="sa-btn primary" id="role-pin-go" data-i18n="roleFullPinGo">Unlock &amp; start</button>
+      <p class="role-pin-prompt" data-i18n="roleFullSmsPrompt">Full Site Inspection is staff only. Verify your staff phone to continue.</p>
+      <!-- Step 1: phone -->
+      <div id="role-phone-step">
+        <div class="role-pin-row">
+          <input id="role-phone-input" type="tel" inputmode="tel" autocomplete="tel" aria-label="Staff phone" placeholder="+1 408 555 1234" />
+          <button type="button" class="sa-btn primary" id="role-send-code" data-i18n="staffSendCode">Send code</button>
+        </div>
       </div>
-      <p class="sa-err" id="role-pin-err" hidden data-i18n="staffPinInvalid">Invalid staff PIN</p>
+      <!-- Step 2: code -->
+      <div id="role-code-step" hidden>
+        <p class="sa-sent" id="role-sent"></p>
+        <p class="sa-devcode" id="role-devcode" hidden></p>
+        <div class="role-pin-row">
+          <input id="role-code-input" type="text" inputmode="numeric" maxlength="6" autocomplete="one-time-code" aria-label="Verification code" />
+          <button type="button" class="sa-btn primary" id="role-verify-code" data-i18n="staffVerifyStart">Verify &amp; start</button>
+        </div>
+      </div>
+      <p class="sa-err" id="role-pin-err" hidden></p>
     </div>
     <div class="insp-ack-actions">
       <button type="button" class="sa-btn" id="role-pin-back" data-i18n="roleFullPinBack" hidden>Back</button>
@@ -322,6 +361,19 @@
     </div>
     <!-- Step 2: result (built by JS) -->
     <div class="onb-result" id="onb-result" hidden></div>
+  </div>
+</div>
+
+<!-- Field Guide: bilingual on-site reference from the SOP + reviewed documents -->
+<div class="insp-overlay fg-overlay" id="fg-overlay" hidden aria-hidden="true">
+  <div class="insp-modal fg-modal" role="dialog" aria-modal="true" aria-labelledby="fg-title">
+    <div class="insp-flow-head">
+      <h2 id="fg-title" data-i18n="fieldGuideTitle">Field Guide</h2>
+      <button type="button" class="insp-x" id="fg-close" aria-label="Close">&times;</button>
+    </div>
+    <p class="fg-sub" data-i18n="fieldGuideSubtitle">Quick on-site reference from the ALLCPR SOP and operations documents. No access codes or passwords are shown here.</p>
+    <div class="fg-staff-note" id="fg-staff-note" hidden></div>
+    <div class="fg-sections" id="fg-sections"></div>
   </div>
 </div>
 

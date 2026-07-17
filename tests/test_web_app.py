@@ -171,14 +171,16 @@ def test_root_and_agent_serve_bilingual_ui():
 def test_ui_has_staff_access_unlock_controls():
     client = TestClient(web_app.app)
     body = _ui_document()
-    # Staff-access control, PIN form, and bilingual copy keys present.
+    # Staff-access control + SMS one-time-code login (phone -> code) present.
     assert 'id="staff-access"' in body
     assert 'id="sa-toggle"' in body
-    assert 'id="sa-pin"' in body
-    assert "/api/staff-access/unlock" in body
+    assert 'id="sa-phone"' in body
+    assert 'id="sa-code"' in body
+    assert "/api/staff-access/request-code" in body
+    assert "/api/staff-access/verify-code" in body
     assert "sessionStorage" in body
     assert "localStorage" not in body  # token must not be stored in localStorage
-    for label in ("staffAccess:", "staffUnlockBtn:", "staffPinLabel:", "staffUnlocked:", "staffPinInvalid:"):
+    for label in ("staffAccess:", "staffUnlockBtn:", "staffPhoneLabel:", "staffSendCode:", "staffUnlocked:"):
         assert body.count(label) >= 2  # en + zh
 
 
