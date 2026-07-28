@@ -35,8 +35,9 @@ staff" rather than presenting a guess as authoritative.
 """
 from __future__ import annotations
 
+import math
 import re
-from typing import Any, Dict, List, Optional, Tuple
+from typing import Any, Dict, List, NamedTuple, Optional, Tuple
 
 from . import scenario_subissues as _gsub
 from . import scenarios as _scenarios
@@ -235,6 +236,9 @@ _STOPWORDS = frozenset((
 ))
 
 
+_NON_ALNUM_RE = re.compile(r"[^0-9a-z一-鿿]+")
+
+
 def _signal_tokens(text: str) -> set[str]:
     return {t for t in tokenize(text) if t not in _STOPWORDS}
 
@@ -362,8 +366,35 @@ def _routes() -> List[_Route]:
     return _ROUTES
 
 
+def _phrase_hit(term: str, low: str) -> bool:
+    """Whether ``term`` occurs in the lowercased query as a whole word.
+
+    A plain substring test makes "pair" fire inside "repair", which is enough to
+    pull "the manikin needs repair" into the Bluetooth route. Boundaries are only
+    enforced on the ASCII side of the term: CJK is written without word gaps, so
+    a Chinese trigger must still match mid-run.
+    """
+    n = len(term)
+    if n < 3:
+        return False
+    head_word = term[0].isascii() and term[0].isalnum()
+    tail_word = term[-1].isascii() and term[-1].isalnum()
+    start = 0
+    while True:
+        i = low.find(term, start)
+        if i < 0:
+            return False
+        before = low[i - 1] if i > 0 else ""
+        after = low[i + n] if i + n < len(low) else ""
+        ok_before = not (head_word and before.isascii() and before.isalnum())
+        ok_after = not (tail_word and after.isascii() and after.isalnum())
+        if ok_before and ok_after:
+            return True
+        start = i + 1
+
+
 def _score(route: _Route, query: str, q_tokens: set[str]) -> float:
-    """Lexical relevance of ``route`` to the query.
+    """Raw lexical relevance of ``route`` to the query.
 
     Token overlap gives a base signal; a whole trigger phrase appearing verbatim
     in the query is a much stronger signal, so it is weighted heavily.
@@ -372,31 +403,89 @@ def _score(route: _Route, query: str, q_tokens: set[str]) -> float:
     phrase = 0
     low = query.lower()
     for t in route.terms:
-        if len(t) >= 3 and t.lower() in low:
+        if _phrase_hit(t.lower(), low):
             phrase += 4
     return overlap + phrase
 
 
-def retrieve_route(query: str, *, audience: str = "both") -> Optional[Tuple[_Route, float]]:
-    """Return the best-matching route and its score, or ``None`` if nothing
+def _normalized_score(route: _Route, raw: float) -> float:
+    """``raw`` corrected for route size.
+
+    Routes carry wildly different vocabularies (the site-inspection chapter has
+    313 signal tokens; a sub-issue route has 12). Without normalization the big
+    chapter wins on incidental overlap alone, so a precise sub-issue can never
+    outrank it. The damping is deliberately gentle — a log, not a division — so a
+    broad chapter can still win when it genuinely matches best.
+    """
+    return raw / (1.0 + math.log10(max(1, len(route._term_tokens))))
+
+
+class RouteMatch(NamedTuple):
+    """Best route for a query plus the evidence for how safe that pick is."""
+
+    route: _Route
+    score: float          # size-normalized score of the winner
+    raw_score: float      # unnormalized score (the match/no-match gate)
+    runner_up: float      # normalized score of the best rival route
+    ambiguous: bool       # True when the win was too thin to trust
+
+
+# Below this relative gap between winner and runner-up the pick is a coin flip,
+# so the answer must be presented as "possible match, confirm with staff".
+_THIN_MARGIN = 0.15
+
+
+def _rank_key(route: _Route, normalized: float) -> Tuple[float, int, int, str]:
+    """Sort key: score, then the more specific route, then a stable id.
+
+    Ties used to fall to whichever route ``_build_routes`` happened to emit
+    first. Making the preference explicit keeps it stable if the build order
+    ever changes: a sub-issue beats its parent chapter, and a tighter vocabulary
+    beats a broader one.
+    """
+    return (normalized, 1 if route.kind == "subissue" else 0,
+            -len(route._term_tokens), route.route_id)
+
+
+def retrieve_route_match(query: str, *, audience: str = "both") -> Optional[RouteMatch]:
+    """Best-matching route with its ranking evidence, or ``None`` if nothing
     meaningfully overlaps. Staff-only routes are hidden from student audience."""
     q_tokens = _signal_tokens(query or "")
     if not q_tokens:
         return None
-    best: Optional[Tuple[_Route, float]] = None
+    scored: List[Tuple[Tuple[float, int, int, str], _Route, float, float]] = []
     for route in _routes():
         if audience == "student" and route.audience == "staff":
             continue
-        s = _score(route, query, q_tokens)
-        if s <= 0:
+        raw = _score(route, query, q_tokens)
+        if raw <= 0:
             continue
-        if best is None or s > best[1]:
-            best = (route, s)
+        normalized = _normalized_score(route, raw)
+        scored.append((_rank_key(route, normalized), route, raw, normalized))
+    if not scored:
+        return None
+    scored.sort(key=lambda row: row[0], reverse=True)
+    _, best_route, best_raw, best_norm = scored[0]
     # Require at least a phrase hit or two overlapping tokens to count as a match —
     # a single common token ("the", tokenized away already, or "on") is too weak.
-    if best is None or best[1] < 2:
+    # The gate stays on the raw score so normalization cannot silently change
+    # what counts as a match at all, only which route wins.
+    if best_raw < 2:
         return None
-    return best
+    runner_up = 0.0
+    for _key, route, _raw, normalized in scored[1:]:
+        if route.scenario == best_route.scenario and route.subissue == best_route.subissue:
+            continue  # the same SOP block reached twice is not a rival
+        runner_up = normalized
+        break
+    margin = (best_norm - runner_up) / best_norm if best_norm > 0 else 0.0
+    return RouteMatch(best_route, best_norm, best_raw, runner_up, margin < _THIN_MARGIN)
+
+
+def retrieve_route(query: str, *, audience: str = "both") -> Optional[Tuple[_Route, float]]:
+    """Backwards-compatible view of :func:`retrieve_route_match`."""
+    match = retrieve_route_match(query, audience=audience)
+    return None if match is None else (match.route, match.score)
 
 
 def sop_assist_recommended(answer: AgentAnswer) -> bool:
@@ -427,6 +516,51 @@ _LOW_CONF_NOTE = {
     "en": "Possible SOP match — please confirm with staff before acting.",
     "zh": "可能的 SOP 匹配——执行前请与员工确认。",
 }
+# Shown when the chapter is right but the answer never touches what was asked.
+_UNCERTAIN_NOTE = {
+    "en": "This is the closest SOP section, but it may not answer your exact "
+          "question — please confirm with staff.",
+    "zh": "这是最接近的 SOP 章节，但可能没有回答你的具体问题——请与员工确认。",
+}
+
+
+def _answer_context(context: Optional[Dict[str, Any]], lang: str) -> Dict[str, Any]:
+    """Caller context with the *user's* language pinned.
+
+    ``compose_sop_match`` re-derives the real SOP answer by feeding a canonical
+    anchor phrase back through ``answer_question`` — and 12 of the anchors are
+    Chinese, so the language detector read the anchor and answered an English
+    question in Chinese. The resolved answer language is authoritative, and
+    ``prompts.detect_language`` checks ``lang`` before ``language``/``locale``.
+    """
+    out = dict(context or {})
+    out["lang"] = lang if lang in {"en", "zh"} else "en"
+    return out
+
+
+def _addresses_question(question: str, match: Dict[str, Any]) -> bool:
+    """Whether the composed match visibly says anything about what was asked.
+
+    A confident-looking card for a question it never mentions is worse than a
+    hedged one: "how often do I restock the gloves" used to return the weekly
+    site-inspection answer at ``confidence: high`` with no "confirm with staff"
+    caveat, because the deterministic classifier routed it to that chapter on
+    one shared keyword. This only ever *adds* the caveat — it never changes
+    which SOP content is shown.
+    """
+    q_tokens = _signal_tokens(question or "")
+    if not q_tokens:
+        return True
+    parts: List[str] = [str(match.get("title") or ""), str(match.get("summary") or "")]
+    for key in ("steps", "evidence_requested", "do_not", "escalate_to"):
+        parts.extend(str(s) for s in (match.get(key) or []))
+    text = " ".join(parts)
+    if q_tokens & _signal_tokens(text):
+        return True
+    # Tokenization splits on punctuation, so "wifi" and "Wi-Fi" never intersect.
+    # Compare a punctuation-free form too, for tokens long enough to be specific.
+    squashed = _NON_ALNUM_RE.sub("", text.lower())
+    return any(len(t) >= 4 and t in squashed for t in q_tokens)
 
 
 def _image_refs(answer: AgentAnswer, lang: str) -> List[Dict[str, str]]:
@@ -465,15 +599,14 @@ def _is_sensitive_ref_item(item: Any) -> bool:
 
 
 def _raw_source_chunks(answer: AgentAnswer) -> List[Dict[str, str]]:
-    from .ai_orchestrator import redact_text, sensitive_values  # local import avoids widening module coupling
+    # ``redact_source_dump`` is the deliberately blunt scrubber: this panel quotes
+    # raw source material, so over-redaction is cheap and a surviving passcode is
+    # not. (The precise rule now lives in ``redact_text``, which every other AI
+    # string goes through.) Local import avoids widening module coupling.
+    from .ai_orchestrator import redact_source_dump
 
     def scrub(text: str) -> str:
-        out = str(redact_text(text) or "")
-        for secret in sensitive_values():
-            for token in re.findall(r"[A-Za-z0-9]{4,}", str(secret or "")):
-                if any(ch.isdigit() for ch in token) and token in out:
-                    out = out.replace(token, "[redacted]")
-        return out
+        return str(redact_source_dump(text) or "")
 
     chunks: List[Dict[str, str]] = []
     for ref in (answer.operational_references or []):
@@ -585,7 +718,7 @@ def compose_sop_match(
     # 1) Deterministic answer is already specific → present it as a high/medium
     #    confidence match (a clean condensed knowledge-base view of the same SOP).
     if not sop_assist_recommended(answer):
-        return _match_from_answer(
+        match = _match_from_answer(
             answer,
             confidence=answer.confidence or "medium",
             via="deterministic",
@@ -595,6 +728,17 @@ def compose_sop_match(
             needs_review=False,
             note="",
         )
+        # Confidence is only earned when the answer addresses the question and the
+        # lexical winner was not a coin flip. Otherwise cap at medium and ask for
+        # staff confirmation — the content shown is unchanged either way.
+        hit = retrieve_route_match(question, audience=audience)
+        if not _addresses_question(question, match) or (hit is not None and hit.ambiguous):
+            match["confidence"] = "medium" if match["confidence"] == "high" else match["confidence"]
+            match["needs_human_review"] = True
+            if not match["note"]:
+                note_lang = "zh" if (answer.language or lang) == "zh" else "en"
+                match["note"] = _UNCERTAIN_NOTE[note_lang]
+        return match
 
     lang = answer.language or lang
 
@@ -631,19 +775,23 @@ def compose_sop_match(
 
     # 2b) Fall back to always-on lexical retrieval.
     if route is None:
-        hit = retrieve_route(question, audience=audience)
+        hit = retrieve_route_match(question, audience=audience)
         if hit is not None:
-            route, _ = hit
+            route = hit.route
             via = "retrieval"
 
     if route is None:
         return _not_found(lang, audience)
 
     # Re-derive the real SOP answer for the matched route via its anchor phrase.
-    # A route with no step list can still carry real chapter content in its
-    # guidance lead / next actions (reference chapters) — only give up when the
-    # routed answer has nothing at all to show.
-    routed = answer_question(route.anchor, context, staff_access_token=staff_access_token)
+    # The anchor is only a routing device, so the caller's language is pinned
+    # onto the context first — otherwise a Chinese anchor answers an English
+    # question in Chinese. A route with no step list can still carry real chapter
+    # content in its guidance lead / next actions (reference chapters) — only
+    # give up when the routed answer has nothing at all to show.
+    routed = answer_question(
+        route.anchor, _answer_context(context, lang), staff_access_token=staff_access_token
+    )
     if not (
         routed.steps
         or routed.next_actions
