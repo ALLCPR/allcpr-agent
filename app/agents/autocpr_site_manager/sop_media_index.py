@@ -8,12 +8,15 @@ from __future__ import annotations
 
 import hashlib
 import json
+import logging
 import shutil
 import zipfile
 from pathlib import Path
 from typing import Dict, Iterable, List, Sequence
 
 from .schemas import SopMediaItem
+
+logger = logging.getLogger("allcpr.sop_media")
 
 PROJECT_ROOT = Path(__file__).resolve().parents[3]
 SOP_ROOT = PROJECT_ROOT / "SOP"
@@ -218,22 +221,58 @@ def _extract_doc_images(source: Path) -> Iterable[SopMediaItem]:
     return items
 
 
+# Directories under SOP/ that hold private venue material: site-survey walkthroughs
+# and wayfinding shots of entrances, lockboxes, keypads, elevators and cameras.
+# The rebuild copies whatever it finds into app/web/static/sop_media, which is
+# mounted WITHOUT the staff gate (web_app mounts it as plain StaticFiles), so
+# anything scanned from here would be published to anonymous callers. The access
+# photos that staff are meant to see live in the separate, token-gated
+# secure_media/ index instead - see secure_access_media.py.
+_PRIVATE_SOURCE_DIRS = ("场地漏斗", "instruction")
+
+
+def _is_private_source(path: Path) -> bool:
+    """Whether ``path`` sits under a private venue-media directory."""
+    return any(part in _PRIVATE_SOURCE_DIRS for part in path.parts)
+
+
 def build_media_index(force: bool = False) -> List[SopMediaItem]:
-    """Build or load the local SOP image index."""
+    """Build or load the local SOP image index.
+
+    The committed index is hand-curated (slug ids sourced from SOP_library/images)
+    and is the file the app actually serves. A rebuild produces sha-based ids from
+    a scan of SOP/ and would replace it wholesale, so an unreadable index must
+    never silently trigger one: that path used to fall through to a full rescan,
+    which meant one truncated write could publish every private venue photo to the
+    ungated static route. A damaged index now degrades to "no images" - the
+    answers lose their illustrations and keep every instruction - and says so in
+    the log.
+    """
     if INDEX_PATH.exists() and not force:
         try:
             payload = json.loads(INDEX_PATH.read_text(encoding="utf-8"))
             return [SopMediaItem(**item) for item in payload]
-        except (OSError, json.JSONDecodeError, TypeError, ValueError):
-            pass
+        except (OSError, json.JSONDecodeError, TypeError, ValueError) as exc:
+            logger.error(
+                "SOP media index at %s is unreadable (%s): serving no SOP images. "
+                "Restore the committed index; call build_media_index(force=True) "
+                "only if you intend to replace the curated index with a scan.",
+                INDEX_PATH,
+                type(exc).__name__,
+            )
+            return []
 
     if not SOP_ROOT.exists():
         return []
 
     MEDIA_ROOT.mkdir(parents=True, exist_ok=True)
     items: List[SopMediaItem] = []
+    skipped_private = 0
     for source in sorted(SOP_ROOT.rglob("*")):
         if not source.is_file():
+            continue
+        if _is_private_source(source):
+            skipped_private += 1
             continue
         if source.suffix.lower() in IMAGE_EXTENSIONS:
             item = _copy_image(source)
@@ -241,6 +280,12 @@ def build_media_index(force: bool = False) -> List[SopMediaItem]:
                 items.append(item)
         elif source.suffix.lower() in DOC_EXTENSIONS:
             items.extend(_extract_doc_images(source))
+    if skipped_private:
+        logger.info(
+            "SOP media rebuild skipped %d file(s) under private venue directories %s",
+            skipped_private,
+            ", ".join(_PRIVATE_SOURCE_DIRS),
+        )
 
     INDEX_PATH.write_text(
         json.dumps([item.dict() for item in items], ensure_ascii=False, indent=2),
