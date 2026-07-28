@@ -31,6 +31,11 @@ env/
 # Runtime incident logs are local to the running instance.
 /data/*.jsonl
 
+# Locally-synced operational data (real Smart Manikin completions carry student
+# aggregates and stay out of git). A synthetic committed sample lives beside the
+# code so the site-performance card and tests work with no local data.
+/data/manual/
+
 # Word/Office temp lock files
 ~$*
 
@@ -40,3 +45,17 @@ env/
 *.LOCAL.docx
 *.SECRET.*
 /SOP_library/ALLCPR_Site_Access_Credentials.LOCAL.md
+
+# The *complete edition* SOP source documents. These carry raw Section 21 (live
+# room passcodes, lockbox codes, Wi-Fi passwords, access photos) — the exact
+# content icpis_sop_structured.json is redacted to keep out of git
+# (raw_section_21_included: false). Nothing in the app reads these at runtime;
+# they are local source material for regenerating the structured JSON only.
+# The naming rules above (*.LOCAL.*) do not match their real filenames, so they
+# are listed explicitly. Verified: no committed .docx/.pdf depends on these.
+/ALLCPR Staff Only SOP EN.docx
+/SOP_library/ALLCPR - Staff Only SOP.docx
+/Folder/
+
+# Stray local screenshots that are not app assets.
+/places.png
