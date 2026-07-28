@@ -516,6 +516,16 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
         "how to use", "怎么用", "如何使用", "教我", "teach me", "onboarding",
         "get started", "getting started", "new specialist", "新专员",
         "工作流程", "sop", "标准流程", "使用说明", "怎么操作", "如何操作",
+        # Section 3 "Core Safety Rules" — the rules that apply to every chapter.
+        # These had no route at all: the questions below returned "unknown" with
+        # zero steps even though the seven rules ship in the SOP extraction.
+        "core rules", "core rule", "core safety rules", "core field rules",
+        "safety rules", "safety rule",
+        "ground rules", "basic rules", "the rules", "what should i never do",
+        "what am i not allowed to do", "what i cant do", "never do",
+        "not allowed to do", "dos and donts", "do and dont",
+        "核心规则", "基本规则", "核心守则", "总则", "我不能做什么",
+        "不能做什么", "哪些不能做", "禁止做什么", "注意事项",
     )),
     ("site_operations_general", (
         "管点", "site operations", "site ops", "站点运营", "运营", "现场管理",

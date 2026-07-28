@@ -637,11 +637,15 @@ GUIDANCE_EN: Dict[str, Dict[str, object]] = {
         "next_actions": ["Run the weekly site-check and compare against the open/hold/scale criteria."],
     },
     "sop_training": {
-        "issue_type": "SOP / onboarding",
+        "issue_type": "SOP / onboarding / core rules",
         "lead": (
             "Specialist onboarding: the primary job is site operations (power, internet, access, device, class can't start, instructor no-show, check-in, "
-            "completion/certificate, safety, incident report, escalation). Site-opening/selection and the dashboard are supporting references. Full flow in sop.md."
+            "completion/certificate, safety, incident report, escalation). Site-opening/selection and the dashboard are supporting references. Full flow in sop.md. "
+            "The core rules below apply to every section of the SOP."
         ),
+        # Filled at import from icpis_sop_structured.json section 3 — see
+        # _CORE_RULES_EN below. Not re-typed here, so editing the SOP extraction
+        # changes the answer.
         "immediate_safety_check": [], "steps": [], "information_to_collect": [], "evidence_requested": [], "contacts": [],
         "customer_communication": [], "do_not_decide_without_approval": [],
         "next_actions": ["Read the site-operations sections of sop.md.", "Use the before-class readiness checklist."],
@@ -1048,8 +1052,9 @@ GUIDANCE_ZH: Dict[str, Dict[str, object]] = {
         "next_actions": ["跑每周站点检查并对照 开/暂缓/扩张 标准。"],
     },
     "sop_training": {
-        "issue_type": "SOP / 上手培训 / SOP training",
-        "lead": "专员上手：现在的主任务是 管点/现场运营（停电、断网、门禁、设备、课程无法开始、老师未到、签到、完课/证书、安全、事件记录、升级）。开点/选址与仪表盘是支持参考。完整流程见 sop.md。",
+        "issue_type": "SOP / 上手培训 / core rules",
+        "lead": "专员上手：现在的主任务是 管点/现场运营（停电、断网、门禁、设备、课程无法开始、老师未到、签到、完课/证书、安全、事件记录、升级）。开点/选址与仪表盘是支持参考。完整流程见 sop.md。以下核心规则适用于 SOP 的每一章节。",
+        # Filled at import from _CORE_RULES_ZH below.
         "immediate_safety_check": [], "steps": [], "information_to_collect": [], "evidence_requested": [], "contacts": [],
         "customer_communication": [], "do_not_decide_without_approval": [],
         "next_actions": ["通读 sop.md 的现场运营各章节。", "课前用站点检查清单。"],
@@ -1095,3 +1100,44 @@ def phrases_for(scenario: str) -> List[str]:
 
 def next_actions_for(scenario: str, lang: str = DEFAULT_LANG) -> List[str]:
     return _list(guidance_for(scenario, lang), "next_actions")
+
+
+# --- Core rules (ICPIS SOP section 3) ----------------------------------------
+# The SOP's own "these rules apply to every section of this manual" chapter lived
+# in icpis_sop_structured.json but had no query route: "what are the core rules",
+# "what should I never do" and "我不能做什么" all returned scenario=unknown with
+# zero steps. The vocabulary now routes to ``sop_training`` (see scenarios.py),
+# and the steps are read from the extraction rather than re-typed here, so
+# editing the SOP JSON changes the answer. The source document is English-only,
+# so the Chinese rendering is a maintained translation of the same seven rules;
+# ``test_core_rules_are_reachable`` asserts the two stay the same length.
+_CORE_RULES_ZH: List[str] = [
+    "检查现场，在允许范围内做简单清洁，记录发现的问题并上报。",
+    "在清洁、移动、维修或整理任何东西之前，先拍摄前置照片。",
+    "不要维修、拆开、改线、拆卸或强行操作设备、门、门锁、键盘锁、Lockbox 或电力/网络设施。",
+    "不要猜测、泄露或分享门禁密码、Lockbox 密码、Wi-Fi 密码、员工 PIN 或门禁照片。",
+    "不要使用旧的、摆拍的或替代的照片作为巡检证据。",
+    "涉及安全、门禁、租约、退款、保险、成本、法律、市电故障以及无法解决的技术问题，一律上报。",
+    "员工绝不自行批准退款、改期、补偿、租约、成本承诺、保险条款或法律事项 —— 一律走官方审批流程。",
+]
+
+
+def _install_core_rules() -> None:
+    """Populate the ``sop_training`` steps from the committed SOP extraction."""
+    try:
+        from . import icpis_sop
+    except Exception:  # pragma: no cover - the extraction ships with the package
+        return
+    section = icpis_sop.section("safety_rules") or {}
+    rules_en = [str(r) for r in (section.get("core_rules") or [])]
+    if not rules_en:  # pragma: no cover - only if the extraction is emptied
+        return
+    GUIDANCE_EN["sop_training"]["steps"] = rules_en
+    # Fall back to the source language rather than showing a mismatched list if
+    # the translation ever drifts out of sync with the extraction.
+    GUIDANCE_ZH["sop_training"]["steps"] = (
+        list(_CORE_RULES_ZH) if len(_CORE_RULES_ZH) == len(rules_en) else rules_en
+    )
+
+
+_install_core_rules()
