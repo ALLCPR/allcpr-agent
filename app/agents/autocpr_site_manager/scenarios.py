@@ -12,6 +12,7 @@ All matching is case-insensitive and bilingual (English + 中文).
 """
 from __future__ import annotations
 
+import re
 from typing import Any, Dict, List, Optional, Tuple
 
 # Canonical scenario labels (also the public contract for the endpoint).
@@ -68,6 +69,102 @@ ALWAYS_REVIEW: set = {
     "missing_data_troubleshooting",
     "unknown",
 }
+
+# --- Life-safety gate ---------------------------------------------------------
+# The keyword rules below are ordered, substring-matched, and safety leads them —
+# but a rule only fires on the literal token it declares. Real emergency wording
+# ("a student collapsed and is not breathing") shares no token with "injury" or
+# "hurt", so it used to fall through every rule to ``unknown``: severity "low",
+# zero steps, and no "call 911" anywhere. In a CPR-training company that is the
+# one failure this classifier must never have.
+#
+# These two lexicons are therefore checked BEFORE anything else, including the
+# device/access pre-checks. They describe a person in danger, not a cause, so a
+# match is decisive: the caller gets the safety_or_emergency block, which carries
+# severity "critical", the immediate-safety checklist, and the 911 contact.
+#
+# Deliberately excluded: bare "dead"/"died". Those belong to the device flow
+# ("the iPad died") and would misroute a battery question into an emergency.
+_EMERGENCY_TERMS_EN: Tuple[str, ...] = (
+    # breathing / circulation
+    "not breathing", "isn't breathing", "isnt breathing", "no longer breathing",
+    "stopped breathing", "stops breathing", "can't breathe", "cant breathe",
+    "cannot breathe", "trouble breathing", "difficulty breathing",
+    "no pulse", "without a pulse", "no heartbeat",
+    # cardiac / neuro
+    "cardiac arrest", "cardiac event", "heart attack", "chest pain", "stroke",
+    "seizure", "seizing", "convulsing", "convulsion",
+    # responsiveness
+    "unresponsive", "not responsive", "not conscious", "loss of consciousness",
+    "won't wake up", "wont wake up", "not waking up", "collapsed", "collapse",
+    # airway / allergy / trauma
+    "choking", "choked", "suffocating", "anaphylaxis", "anaphylactic",
+    "allergic reaction", "epipen", "severe bleeding", "bleeding badly",
+    "head injury", "hit their head", "hit his head", "hit her head",
+    "broken arm", "broken leg", "broken bone", "fracture", "fractured",
+    "overdose",
+    # summoning help / atmosphere
+    "ambulance", "paramedic", "medical emergency", "medical help",
+    "medical attention", "needs a doctor", "smell gas", "smells like gas",
+    "gas smell", "smell smoke", "smells like smoke", "smoke smell",
+    "burning smell", "smells burning",
+)
+
+_EMERGENCY_TERMS_ZH: Tuple[str, ...] = (
+    # breathing / circulation
+    "没有呼吸", "呼吸停止", "停止呼吸", "不呼吸", "呼吸困难", "喘不上气",
+    "没有脉搏", "无脉搏", "没有心跳",
+    # cardiac / neuro
+    "心脏骤停", "心跳停止", "心脏病发作", "心梗", "胸痛", "胸口痛",
+    "中风", "脑卒中", "抽搐", "癫痫", "痉挛",
+    # responsiveness
+    "不省人事", "失去意识", "没有意识", "叫不醒", "晕过去", "倒下了",
+    # airway / allergy / trauma
+    "噎住", "噎到", "窒息", "过敏性休克", "严重过敏", "大出血",
+    "撞到头", "头部受伤", "骨折",
+    # summoning help / atmosphere
+    "救护车", "急救车", "医疗急救", "需要医生",
+    "闻到煤气", "煤气味", "闻到烟味", "有烟味", "烧焦", "焦味",
+)
+
+# Word-boundary matcher for the ASCII lexicon. Plain substring matching would let
+# "collapse" hit "collapsed table" (fine) but also let short tokens hide inside
+# unrelated words; \b keeps each term an actual word/phrase in the sentence.
+_EMERGENCY_RE_EN = re.compile(
+    r"\b(?:%s)\b" % "|".join(re.escape(t) for t in _EMERGENCY_TERMS_EN)
+)
+
+# Phrase shapes a flat term list cannot cover without combinatorial explosion:
+# "broke their arm" / "broke his wrist" / "cut her hand badly". Kept narrow and
+# body-part-anchored so ordinary breakage ("broke the iPad", "broke the lockbox")
+# stays with the equipment and access routes.
+_BODY_PARTS = (
+    "arm|leg|wrist|ankle|collarbone|collar bone|rib|ribs|bone|finger|thumb|"
+    "nose|jaw|hip|shoulder|knee|skull|neck|back"
+)
+_EMERGENCY_PATTERNS_EN = (
+    re.compile(r"\bbroke\s+(?:their|his|her|my|a|an|the)?\s*(?:%s)\b" % _BODY_PARTS),
+    re.compile(r"\b(?:cut|burned|burnt)\s+(?:their|his|her|my)\s+\w+\s+badly\b"),
+    re.compile(r"\bpassed\s+out\b"),
+    re.compile(r"\bfell\s+(?:down\s+)?(?:the\s+)?stairs\b"),
+)
+
+
+def is_medical_emergency(text: str) -> bool:
+    """Whether ``text`` describes a person in immediate physical danger.
+
+    Used as a pre-classification gate so an emergency can never be shadowed by a
+    co-occurring operational keyword (a cardiac arrest during a power cut is
+    still a cardiac arrest). Chinese terms are matched as substrings because CJK
+    has no word boundaries; English terms are matched on word boundaries.
+    """
+    low = (text or "").lower()
+    if _EMERGENCY_RE_EN.search(low):
+        return True
+    if any(pattern.search(low) for pattern in _EMERGENCY_PATTERNS_EN):
+        return True
+    return any(term in low for term in _EMERGENCY_TERMS_ZH)
+
 
 # Ordered (scenario, keywords) rules. First hit wins. Safety is first so it can
 # never be shadowed by a co-occurring cause keyword.
@@ -245,6 +342,9 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
         "teacher absent", "did not show up",
         # casual instructor wording
         "no teacher", "instructor hasn't arrived", "instructor hasnt arrived",
+        # "has not shown up" / "never showed" phrasings staff actually type
+        "hasn't shown up", "has not shown up", "hasnt shown up", "never showed up",
+        "instructor hasn't shown", "teacher hasn't shown", "no show",
         "teacher hasn't arrived", "teacher hasnt arrived", "instructor not here",
         "teacher not here", "教练没来", "教练没到", "教练迟到", "教练缺席",
         "老师不在", "讲师不在", "没有老师", "没有讲师",
@@ -259,6 +359,8 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
         "走错班", "走错班级", "错班", "课程不匹配", "选错课", "选错课程",
         "走错时间", "走错地点", "走错教室", "wrong location",
         "student not found", "duplicate student", "cpr vs bls", "名单找不到",
+        "can't find them", "cannot find them", "can't find the student",
+        "cant find student", "registered but not listed", "找不到学员",
         "时间不对", "地点不对",
         # casual roster / wrong-course wording
         "chose wrong class", "picked wrong course", "picked wrong class",
@@ -275,6 +377,7 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
         "completion status", "没出证", "证没出", "没收到证书",
         "certification not", "didn't pass", "没通过记录",
         # casual certificate / completion-record wording
+        "cert", "cert missing", "cert not received",
         "certificate missing", "certificate wrong name", "wrong name on certificate",
         "didn't receive certificate", "did not receive certificate",
         "certificate not received", "certificate not generated", "no certificate",
@@ -423,6 +526,92 @@ _RULES: List[Tuple[str, Tuple[str, ...]]] = [
 ]
 
 
+# --- Query normalization ------------------------------------------------------
+# The rules are substring matches against literal keywords, so a keyword written
+# as "can't find student" simply did not fire for "cannot find student" or
+# "cant find student" — three spellings of one sentence, two of which fell all
+# the way through to ``unknown``. Staff type all three, plus curly apostrophes
+# from phone keyboards.
+#
+# Both the question and the keywords go through ``_normalize`` before matching,
+# so the transformation is symmetric and cannot invent a match that the raw
+# keyword would not also produce.
+_CONTRACTIONS: Tuple[Tuple[str, str], ...] = (
+    ("cannot", "cant"), ("can not", "cant"),
+    ("will not", "wont"), ("would not", "wouldnt"),
+    ("does not", "doesnt"), ("do not", "dont"), ("did not", "didnt"),
+    ("has not", "hasnt"), ("have not", "havent"), ("had not", "hadnt"),
+    ("is not", "isnt"), ("are not", "arent"), ("was not", "wasnt"),
+    ("were not", "werent"), ("should not", "shouldnt"), ("could not", "couldnt"),
+)
+
+
+def _normalize(text: str) -> str:
+    """Lowercase, fold apostrophe variants, and collapse negation spellings.
+
+    ``"The instructor hasn't arrived"``, ``"the instructor has not arrived"`` and
+    ``"the instructor hasnt arrived"`` all become the same string, so one keyword
+    covers every spelling staff actually type.
+    """
+    low = (text or "").lower()
+    # Curly/typographic apostrophes from phone keyboards, then drop apostrophes
+    # entirely so "can't" and "cant" converge.
+    for ch in ("’", "ʼ", "‘", "`"):
+        low = low.replace(ch, "'")
+    low = low.replace("'", "")
+    for spelled, collapsed in _CONTRACTIONS:
+        low = low.replace(spelled, collapsed)
+    return " ".join(low.split())
+
+
+# Matching is substring-based, which is right for CJK and for multi-word English
+# phrases but wrong for a handful of short ASCII terms that live inside ordinary
+# words. "checkin" matched "just CHECKINg, am I allowed to..." and answered a
+# policy question with the roster checklist; "cert" matches "certain". These
+# specific terms must land on a word boundary. The set is deliberately tiny and
+# explicit — a blanket word-boundary rule would break the many keywords that are
+# intended as prefixes ("inspect" matching "inspection").
+_BOUNDARY_SENSITIVE: Tuple[str, ...] = ("checkin", "check in", "cert", "leak", "hurt")
+_BOUNDARY_RE = {
+    term: re.compile(r"\b%s\b" % re.escape(term)) for term in _BOUNDARY_SENSITIVE
+}
+
+
+def _keyword_hits(keyword: str, text: str) -> bool:
+    """Whether ``keyword`` occurs in ``text`` (word-bounded for ambiguous terms)."""
+    matcher = _BOUNDARY_RE.get(keyword)
+    if matcher is not None:
+        return matcher.search(text) is not None
+    return keyword in text
+
+
+# Keywords normalized once at import so per-request matching stays a plain
+# substring test (no regex compilation, no per-call allocation).
+_RULES_NORMALIZED: List[Tuple[str, Tuple[str, ...]]] = [
+    (scenario, tuple(_normalize(kw) for kw in keywords))
+    for scenario, keywords in _RULES
+]
+
+# New-site development shares the bare token "smart manikin" with the device
+# troubleshooting rule, which is listed first — so "smart manikin new site
+# assessment" (the literal name of the SOP) routed to device troubleshooting and
+# could never reach its own chapter. These markers name the development flow
+# unambiguously; a device symptom in the same sentence still wins below.
+_NEW_SITE_MARKERS: Tuple[str, ...] = (
+    "new site assessment", "site assessment", "new site", "new location",
+    "open a new site", "site scoring", "选址", "新地点", "新场地", "新分点",
+    "新点", "场地考察", "现场考察",
+)
+# Only reroute when the sentence is explicitly about a Smart Manikin site, so
+# generic "where should we open a new center" questions stay with the
+# site-opening / ZIP-evaluation references that own them.
+_SMART_MANIKIN_MARKERS: Tuple[str, ...] = ("smart manikin", "smartmanikin", "假人")
+_DEVICE_SYMPTOM_MARKERS: Tuple[str, ...] = (
+    "bluetooth", "black screen", "wont charge", "not charging", "battery",
+    "wont connect", "cant connect", "frozen", "crash", "没电", "黑屏", "连不上",
+)
+
+
 def classify(question: str, context: Optional[Dict[str, Any]] = None) -> str:
     """Return the best scenario label for ``question`` (+ optional ``context``).
 
@@ -430,23 +619,47 @@ def classify(question: str, context: Optional[Dict[str, Any]] = None) -> str:
     question carries no useful keyword but ``context`` names a ZIP/city, lean
     toward ``zip_site_evaluation`` rather than ``unknown``.
     """
-    text = (question or "").lower()
+    # ``text`` is normalized (apostrophes folded, negations collapsed) so every
+    # spelling of a contraction hits the same keyword. See ``_normalize``.
+    text = _normalize(question)
+    # Life safety outranks every other route, including the device/access
+    # pre-checks below — a medical emergency during an outage is still a medical
+    # emergency. See ``is_medical_emergency`` for why this gate exists.
+    if is_medical_emergency(text):
+        return "safety_or_emergency"
     if any(term in text for term in ("wifi password", "wi-fi password", "wifi passcode", "wi-fi passcode")):
         return "venue_access_issue"
+    # A camera that has dropped off the network is a site-monitoring incident,
+    # not a device-session problem. The English wording already routed correctly;
+    # the Chinese "摄像头掉线" was shadowed by the device rule's "摄像头" token.
+    if "camera offline" in text or "摄像头掉线" in text or "摄像头离线" in text:
+        return "incident_report"
     # A browser/permission camera problem is the Smart Manikin device flow, and
     # must win before the venue-access rule ("lock" would substring-match
-    # "blocking") and the incident-report camera-monitoring rule.
-    if "camera" in text and ("browser" in text or "permission" in text or "浏览器" in text):
+    # "blocking"/"blocked") and the incident-report camera-monitoring rule.
+    if "camera" in text and (
+        "browser" in text or "permission" in text or "浏览器" in text or "blocked" in text
+    ):
         return "smart_manikin_troubleshooting"
     # "APP won't load" is the device flow (ICPIS §8), not an internet outage —
     # the outage rule's generic "won't load" would otherwise steal it. Website /
     # platform loading stays with the internet rule.
     if "app" in text and any(t in text for t in ("won't load", "wont load", "not loading", "won't open", "wont open", "打不开")) and "website" not in text:
         return "smart_manikin_troubleshooting"
+    # New-site development beats device troubleshooting on the shared "smart
+    # manikin" token — but only when no device symptom is present, so "the smart
+    # manikin at the new site wont connect" stays a device problem.
+    if (
+        any(marker in text for marker in _SMART_MANIKIN_MARKERS)
+        and any(marker in text for marker in _NEW_SITE_MARKERS)
+        and not any(symptom in text for symptom in _DEVICE_SYMPTOM_MARKERS)
+    ):
+        return "smart_manikin_new_site_assessment"
+
     matched = ""
-    for scenario, keywords in _RULES:
+    for scenario, keywords in _RULES_NORMALIZED:
         for kw in keywords:
-            if kw in text:
+            if _keyword_hits(kw, text):
                 matched = scenario
                 break
         if matched:

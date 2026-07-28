@@ -187,7 +187,6 @@ def test_messy_wording_finds_relevant_sop_match():
         "the dummy wont link up to the app": "bluetooth_connection",
         # chapters that previously had no paraphrase vocabulary
         "the trainer didn't come today": "instructor_no_show",
-        "someone collapsed in the classroom": "safety_or_emergency",
         "who should i call about this": "escalation_guidance",
         "can i get gas money for driving to the site": "business_trip_process",
     }
@@ -200,6 +199,22 @@ def test_messy_wording_finds_relevant_sop_match():
         assert m["confidence"] == "low", q
         assert m["needs_human_review"] is True, q
         assert m["note"], q
+
+
+def test_collapsed_person_is_a_deterministic_safety_match_not_a_paraphrase_guess():
+    """A collapsed person is a life-safety report, not a fuzzy paraphrase.
+
+    The life-safety gate in ``scenarios.classify`` routes it outright,
+    so it is deliberately excluded from the low-confidence paraphrase sweep above:
+    a person on the floor must not be answered with a hedged "possible match".
+    """
+    m = engine.compose_sop_match("someone collapsed in the classroom")
+    assert m["found"]
+    assert m["matched_issue"] == "safety_or_emergency"
+    assert len(m["steps"]) >= 3
+    # Stronger than the paraphrase cases: routed deterministically, still reviewed.
+    assert m["confidence"] != "low"
+    assert m["needs_human_review"] is True
 
 
 def test_ipad_paraphrase_returns_power_steps():
