@@ -7,9 +7,9 @@
   "source_status": "official SOP source",
   "source_file": "AutoCPR  ICPIS Only SOP 20260701.docx",
   "purpose_en": "Inspect, prepare, document, and escalate Smart Manikin site issues safely and consistently.",
-  "purpose_zh": "Inspect, prepare, document, and escalate Smart Manikin site issues safely and consistently.",
+  "purpose_zh": "安全、一致地检查、准备、记录并上报 Smart Manikin 分点问题。",
   "record_form_en": "Weekly Site Check Report",
-  "record_form_zh": "Weekly Site Check Report",
+  "record_form_zh": "每周分点巡检表",
   "related_file": "ICPIS Weekly Site Check Report",
   "frequency": {
     "en": [
@@ -17,8 +17,8 @@
       "Increase frequency if ALLCPR notifies, students complain, or there is a site abnormality."
     ],
     "zh": [
-      "Each site should be inspected at least once per week.",
-      "Increase frequency if ALLCPR notifies, students complain, or there is a site abnormality."
+      "每个分点每周至少巡检一次。",
+      "如果 ALLCPR 通知、学员投诉或分点出现异常，应提高巡检频率。"
     ]
   },
   "pre_check_photos": {
@@ -61,8 +61,8 @@
       "If it cannot be fixed on site, take photos and report to ALLCPR promptly."
     ],
     "zh": [
-      "If an issue can be safely fixed on site, fix it and document what you did.",
-      "If it cannot be fixed on site, take photos and report to ALLCPR promptly."
+      "问题如果可以在现场安全解决，就现场处理，并记录你所做的处理。",
+      "如果无法在现场解决，拍照并及时上报 ALLCPR。"
     ]
   },
   "post_check_photos": {
@@ -103,20 +103,20 @@
       "Local promotion update and weekly confirmation."
     ],
     "zh": [
-      "Header: site name, site address, ICPIS / inspector name, inspection date, inspection time.",
-      "Site is clean",
-      "Trash has been removed",
-      "Disinfecting wipes / supplies are available",
-      "Smart Manikin is in place",
-      "iPad / tablet is present and charging",
-      "AED pads / BVM / pocket mask are present",
-      "Door / lockbox / access code works",
-      "Camera is online and not blocked",
-      "Wi-Fi appears normal",
-      "Signs / instructions are clear",
-      "Required photos: room overview, Smart Manikin area, supplies area, entrance/signage.",
-      "Issues found: no/minor/urgent issue, description, action taken, ALLCPR support yes/no.",
-      "Local promotion update and weekly confirmation."
+      "表头：分点名称、分点地址、ICPIS / 巡检人姓名、巡检日期、巡检时间。",
+      "现场整洁",
+      "垃圾已清理",
+      "消毒湿巾 / 耗材充足",
+      "Smart Manikin 在位",
+      "iPad / 平板在现场并在充电",
+      "AED Pads / BVM / Pocket Mask 齐全",
+      "门 / Lockbox / Access Code 可正常使用",
+      "摄像头在线且未被遮挡",
+      "Wi-Fi 看起来正常",
+      "路牌 / 指引清楚",
+      "必需照片：房间全景、Smart Manikin 区域、耗材区域、入口/路牌。",
+      "发现的问题：无问题/轻微问题/紧急问题，问题说明，已采取的处理，是否需要 ALLCPR 支持。",
+      "本地推广进展更新与每周确认。"
     ]
   },
   "upload_materials": {
@@ -130,13 +130,13 @@
       "The app records upload completed but does not manage Google Drive; confirm correct folder with staff."
     ],
     "zh": [
-      "Upload to the corresponding per-site Google Drive folder.",
-      "Before photos",
-      "After photos",
-      "Completed Weekly Site Check Report",
-      "Issue photos, if any",
-      "Recommended: same day after inspection.",
-      "The app records upload completed but does not manage Google Drive; confirm correct folder with staff."
+      "上传到对应分点的 Google Drive 文件夹。",
+      "巡检前照片",
+      "巡检后照片",
+      "已填写的每周分点巡检表",
+      "问题照片（如有）",
+      "建议：巡检当天完成上传。",
+      "App 只记录“已上传”，并不管理 Google Drive；请与员工确认正确的分点文件夹。"
     ]
   },
   "do_not_repair": {
@@ -146,14 +146,14 @@
       "Inspection records and photos must be real and complete. Do not use old or staged photos."
     ],
     "zh": [
-      "Do not dismantle or repair Smart Manikin, iPad, camera, access control, electrical, outlet, or network equipment without authorization.",
-      "If an issue cannot be solved on site, take photos and report to ALLCPR immediately.",
-      "Inspection records and photos must be real and complete. Do not use old or staged photos."
+      "未经授权不得拆卸或维修 Smart Manikin、iPad、摄像头、门禁、电气、插座或网络设备。",
+      "如果问题无法在现场解决，立即拍照并上报 ALLCPR。",
+      "巡检记录和照片必须真实、完整。不得使用旧照片或摆拍的照片。"
     ]
   },
   "equipment_placement": {
     "source_note_en": "Figure 1 is a source-backed layout reference only; no image analysis or repair inference.",
-    "source_note_zh": "Figure 1 is a source-backed layout reference only; no image analysis or repair inference.",
+    "source_note_zh": "图 1 仅为来源支持的摆放参考；不做图像分析，也不推断维修方案。",
     "en": [
       "iPad",
       "manikins",
@@ -170,16 +170,24 @@
       "Bag-Valve Mask / BVM optional; use if mask adaptors are unavailable"
     ],
     "zh": [
-      "训练设备：iPad、Manikins、AED Training Pads。",
-      "全程保持 Manikins 插电。",
-      "耗材：纸巾 / 模拟纱布、消毒湿巾、一次性手套、Mask adaptors、Face shield（可选）。",
-      "急救通气设备：Pocket Mask；Bag-Valve Mask / BVM 可选。",
-      "保持 Smart Manikin / iPad 标准位置并检查电源线。"
+      "训练设备：iPad",
+      "训练设备：Manikins / 假人",
+      "训练设备：AED Training Pads",
+      "全程保持 Manikins 插电",
+      "保持 Smart Manikin / iPad 在标准位置",
+      "检查电源线",
+      "耗材：纸巾 / 模拟纱布",
+      "耗材：消毒湿巾",
+      "耗材：一次性手套",
+      "耗材：Mask adaptors / 面罩转接头",
+      "耗材：Face shield（可选）",
+      "急救通气设备：Pocket Mask",
+      "急救通气设备：Bag-Valve Mask / BVM（球囊面罩）可选；在没有 Mask adaptors 时使用"
     ]
   },
   "table_station_precheck": {
     "intro_en": "Before moving anything, take before photos, then use the table/station placement reference to compare and confirm each item.",
-    "intro_zh": "Before moving anything, take before photos, then use the table/station placement reference to compare and confirm each item.",
+    "intro_zh": "移动任何东西前，先拍巡检前照片，再用桌面/训练站摆放参考逐项对比并确认。",
     "if_problem_en": "If an item is missing or has a problem: mark it Missing/Problem, take a photo if safe, write a short note, include it in the Weekly Site Check Report, and report to ALLCPR if it cannot be fixed on site. Do not invent a replacement or repair, and do not dismantle equipment.",
     "if_problem_zh": "如某项缺失或有问题：标记为缺失/问题，安全时拍照，写简短说明，写入每周分点巡检表；无法现场解决的上报 ALLCPR。不要臆造替代品或维修，也不要拆卸设备。",
     "en": [
@@ -217,8 +225,8 @@
   },
   "acknowledgement": {
     "title_en": "Important inspection reminder",
-    "title_zh": "Important inspection reminder",
+    "title_zh": "重要巡检提醒",
     "body_en": "Before photos must be taken before any cleaning or organizing. After photos must be taken after the site is fully arranged. Inspection records and photos must be real and complete. Do not use old or staged replacement photos.",
-    "body_zh": "Before photos must be taken before any cleaning or organizing. After photos must be taken after the site is fully arranged. Inspection records and photos must be real and complete. Do not use old or staged replacement photos."
+    "body_zh": "巡检前照片必须在任何清洁或整理之前拍摄。巡检后照片必须在现场完全整理好之后拍摄。巡检记录和照片必须真实、完整。不得使用旧的或摆拍的替代照片。"
   }
 }
