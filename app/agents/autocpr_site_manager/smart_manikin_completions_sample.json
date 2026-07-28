@@ -1,0 +1,8 @@
+[
+ {"site": "Demo Newark, CA", "score": 0.95, "completed_at": "2026-06-05T17:00:00Z", "course": "ARC Smart CPR v25"},
+ {"site": "Demo Newark, CA", "score": 1.0, "completed_at": "2026-06-19T18:30:00Z", "course": "ARC Smart CPR v25"},
+ {"site": "Demo Newark, CA", "score": 0.9, "completed_at": "2026-07-02T16:00:00Z", "course": "ARC Smart CPR v25"},
+ {"site": "Demo Newark, CA", "score": 0.85, "completed_at": "2026-07-06T19:00:00Z", "course": "ARC Smart CPR v25"},
+ {"site": "Demo Santa Clara, CA", "score": 0.8, "completed_at": "2026-06-11T15:00:00Z", "course": "ARC Smart CPR v25"},
+ {"site": "Demo Santa Clara, CA", "score": 0.95, "completed_at": "2026-07-03T17:30:00Z", "course": "ARC Smart CPR v25"}
+]
